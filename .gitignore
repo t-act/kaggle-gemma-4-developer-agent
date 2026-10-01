@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+
+# 競技データと公式 wheel。規約で、同意していない人への再配布が禁じられているため commit しない
+data/
+vendor/
+HARNESS_README.md
+
+# モデルの重み（Colab で毎回取得する）
+models/
+
+# 実験の生成物。results.json と per_instance の集計だけを管理する
+experiments/*/runs/
+experiments/*/submission.zip
+experiments/*/agent/adapters/
+
+# 提出用ノートの作業領域
+kaggle/*/build/
+
+# Kaggle と GitHub の認証情報
+.env
+kaggle.json
+access_token

@@ -1,0 +1,58 @@
+[project]
+name = "kaggle-gemma-4-developer-agent"
+version = "0.1.0"
+# 採点側の Kaggle イメージと wheelhouse（cp312）に合わせる
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # 採点側の wheelhouse（metric/gemma-4-developer-agent-wheelhouse）と同じ版に固定する。
+    # 版がずれると、手元で通った agent.yaml が採点側で compile できないことがあるため
+    "swegemma==0.2.7",
+    "adk-submission[serving]==0.2.12",
+    "adk-eval-core==0.1.0",
+    "google-adk==1.36.1",
+    "google-genai==2.11.0",
+    "transformers==5.13.1",
+    # vLLM 0.19.1 が torch 2.10.0 を要求する。swegemma が torchvision を要求するため、組で固定する
+    "torch==2.10.0",
+    "torchvision==0.25.0",
+    "jsonschema>=4.26.0",
+    "kaggle>=2.2.4",
+    "pandas>=2.3.3",
+    "pyyaml>=6.0.3",
+    "kagglehub>=1.0.2",
+    "huggingface-hub>=1.33.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# scripts/ と notebooks/ から `import src` できるよう、src を editable インストールする
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.uv.sources]
+# 3つとも PyPI になく、競技の wheelhouse にだけある。`make wheelhouse` で vendor/ に取得してから uv sync する
+swegemma = { path = "vendor/wheelhouse/swegemma-0.2.7-py3-none-any.whl" }
+adk-submission = { path = "vendor/wheelhouse/adk_submission-0.2.12-py3-none-any.whl" }
+adk-eval-core = { path = "vendor/wheelhouse/adk_eval_core-0.1.0-py3-none-any.whl" }
+# GPU 環境（Linux）では vLLM 0.19.1+cu128 と同じ CUDA 12.8 版の torch を使う
+torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cu128", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "ruff>=0.15",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

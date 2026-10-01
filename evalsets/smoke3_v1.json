@@ -1,0 +1,14 @@
+{
+  "id": "smoke3",
+  "version": 1,
+  "harness_version": "wheelhouse-2026-09-30",
+  "controls": [],
+  "seed": 0,
+  "instance_ids": [
+    "fastapi_14077",
+    "requests_6592",
+    "rich_3061"
+  ],
+  "sha256": "440e145c57d5b073d7ec2c8d8fb6b7d37b68b635848b93e985400dfecb274a54",
+  "notes": "配線確認用。repo ごとに snapshot が最小のタスクを 1 つずつ選んだ。gold/empty の対照は未実施なので、スコアの比較には使わない"
+}

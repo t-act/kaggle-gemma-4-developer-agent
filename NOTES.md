@@ -1,0 +1,42 @@
+# NOTES
+
+セッションを跨いで保持する実験の文脈。新しい記録は各節の先頭に追記する。
+
+## 競技の事実（2026-10-01 時点）
+
+出典の詳細は `docs/DESIGN.md` と、競技データの `HARNESS_README.md`（data/ に展開、commit しない）。D<id> は https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/<id> 。
+
+- 評価: 1 タスクごとに、パッチを当てて検証テスト（FAIL_TO_PASS と PASS_TO_PASS）を pytest で走らせ、全部通れば解決。スコアは解決率。LB は小数 2 桁で切り捨て
+- テストセット: 約 120 タスク、非公開リポジトリ由来。public は 58 タスクと推定され、1 タスクで約 0.017 動く。採点側の依存パッケージは公開版と違う（ホスト、D742882）
+- 時間: 全タスクで 12 時間（サンドボックスの準備を含み、パッチ検証を除く）。タスクは逐次に処理し、並列の LLM 呼び出しはない。12 時間を超えると提出全体がエラーになる（未完了を 0 点にする修正は 09-28 時点で未対応、D743063）
+- 採点環境: 4×L4、vLLM 0.19.1（ホストのパッチ入り）、`max_model_len` 32768、`gpu_memory_utilization` 0.80、gemma4 の tool / reasoning parser、thinking は既定で on
+- 提出: Kaggle ノートブックが `/kaggle/working/submission.zip` を出力する code competition。1 日 1 回、最終選択は 2 つ。失敗した提出も枠を消費するという報告がある（D744807）
+- eval_config: 採点側は `evaluation.{timeout_seconds, max_tool_calls, max_time_minutes, max_turns}` だけを読む。既定値はホストの発言・README・ライブラリで食い違うため、4 つとも必ず書く。`timeout_seconds` は採点時の pytest の制限時間にも使われる（`verification.py:502`）
+- 既知の不具合（未確認を含む）:
+  - 採点時に、エージェントが触ったテストファイルを戻す処理が、追跡外のパスが 1 つでも混ざると何も戻さない（git pathspec の挙動、手元で再現済み）
+  - LoRA を同梱すると KV キャッシュが 46k から 7.6k tokens に縮み、長いプロンプトが止まるという報告（D744331）。adk-submission 0.2.12 で対策が入ったが、採点側で効いているかは未確認
+  - `max_output_tokens: 16384` だと、プロンプトが 16k tokens を超えたときに vLLM が要求を拒否する（prompt + max_tokens ≤ 32768 の制約）
+- 手元の評価: 公開 wheel に一部のテスト依存（typing_inspection、inline_snapshot、dirty_equals、pytest-httpbin）がなく、Docker でも gold パッチが通らないタスクがある。gold と empty の対照を取り、正しく採点できるタスクだけで評価セットを作る
+- 外部データとモデル: 公開されていて誰でも使えるものは可。蒸留は各モデルのライセンスに従う限り可（ホスト、D742807）
+- LB（10-01）: 首位 0.17、0.15 が数チーム、0.13 が多数
+
+## 仮説
+
+- exp001（human, 2026-10-01）: 公式 sample_submission の構成を、採点の 12 時間に収まる予算（1 タスク 4.5 分・40 回・50 ターン・コマンド 180 秒）で動かすと、以後の比較基準になる
+
+## 結論
+
+（まだない）
+
+## 次の一手
+
+- 評価セットを作る: Mac の Docker で gold・empty の対照（`make controls BACKEND=docker`）、Colab の CPU で同じことを subprocess で行い、`make evalset` で dev30_v1 と holdout_v1 を固定する
+- Colab で exp001 を smoke3_v1 で回し、セットアップ（vLLM 0.19.1 と Python 3.12 の venv）が通るか確かめる
+
+## 提案
+
+Claude Code の改善案。採否は人間が判断する。
+
+- `max_output_tokens` を 16384 から 8192 に下げる。プロンプトが 16k tokens を超えると vLLM が要求を拒否するため。thinking_budget との兼ね合いがあるので、単独の実験で確かめる
+- LoRA は、Kaggle の 4×L4 で「わざと重みを乱した adapter で出力が変わること」と「20k tokens のプロンプトが通ること」を確かめてから着手する
+- 最初の提出は、09-30 以降の採点失敗（D744807）がホストに解消されたのを確かめてから行う
