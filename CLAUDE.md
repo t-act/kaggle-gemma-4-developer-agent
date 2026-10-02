@@ -12,7 +12,7 @@ Kaggle「Google - The Gemma 4 Developer Agent Competition」（main track）の�
 ## 計算資源
 
 - Mac（Apple M5、24GB）: コード、記録、Docker（linux/amd64）での採点、提出用 zip の作成。31B は動かない
-- Colab（G4 = RTX PRO 6000 96GB が主。Pay As You Go では H100 は使えない）: vLLM でパッチを作る評価。Mac から Colab CLI で動かす。通常は `make colab-run EXP=<id> SET=<評価セット>`（確保 → セットアップ → 評価 → 回収 → 必ず停止を、切り離して 1 回で行う）。途中でトークン送付を求められたら人が送る。ブラウザ用の入口は `notebooks/colab_eval.ipynb`
+- Colab（G4 = RTX PRO 6000 96GB が主。Pay As You Go では H100 は使えない）: vLLM でパッチを作る評価。Mac から Colab CLI で動かす。通常は `make colab-run EXP=<id> SET=<評価セット>`（確保 → セットアップ → 評価 → 回収 → 必ず停止を、切り離して 1 回で行う）。途中でトークン送付を求められたら Claude Code が送る。ブラウザ用の入口は `notebooks/colab_eval.ipynb`
 - Kaggle ノートブック（4×L4）: 提出前の時間の較正
 
 Colab の G4 は確保しているだけで約 9 CU/時を消費する。評価が終わったら必ず `make colab-down` で止める。残高は `colab usage` で確かめる。
@@ -33,7 +33,7 @@ Colab の G4 は確保しているだけで約 9 CU/時を消費する。評価�
 ## 規約上の注意
 
 - 競技データ（tasks.jsonl、snapshots、wheels、HARNESS_README.md、公式 wheel）は commit しない。規約が、同意していない人への再配布を禁じているため。`data/`、`vendor/`、`models/` は gitignore 済み
-- Kaggle のトークンなどの認証情報を Claude Code から外部（Colab の VM を含む）へ送らない。必要なときは人がコマンドを実行する
+- 認証情報を Claude Code から外部へ送らない。例外は Kaggle のトークン（`~/.kaggle/access_token`）を、自分で確保した Colab の VM の `/root/.kaggle/access_token` へ `colab upload` で送ることだけで、人間が 2026-10-03 に許可した。それ以外の認証情報や送り先は、人がコマンドを実行する
 - このリポジトリは private のまま保つ。チーム外への非公開のコード共有は禁止で、公開するなら Kaggle のフォーラムかノートに限られる
 - 提出は 1 日 1 回で外部に記録が残るため、人間の指示があるときだけ行う
 
