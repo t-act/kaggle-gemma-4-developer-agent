@@ -51,8 +51,9 @@ def load_eval_config(agent_dir):
     if not path.exists():
         raise ValueError(f"{EVAL_CONFIG_FILE} がない。採点側の既定値は資料ごとに食い違うため、4 つのキーを必ず書く")
     section = (yaml.safe_load(path.read_text()) or {}).get("evaluation")
+    # 型の違いも記入の誤りとして扱う。呼び出し側は設定の誤りを ValueError でまとめて受けるため、TypeError にしない
     if not isinstance(section, dict):
-        raise ValueError(f"{EVAL_CONFIG_FILE} に evaluation: がない")
+        raise ValueError(f"{EVAL_CONFIG_FILE} に evaluation: がない")  # noqa: TRY004
     missing = [k for k in EVAL_CONFIG_KEYS if section.get(k) is None]
     if missing:
         raise ValueError(f"{EVAL_CONFIG_FILE} の evaluation に {missing} がない")
@@ -122,3 +123,142 @@ def describe_agent(agent_dir):
         "n_agents": len(configs),
         "files": bundle_files(agent_dir),
     }
+
+
+# 採点の 12 時間の見積もりに使う値。サンドボックスの準備（snapshot の展開と依存の導入）は Mac の Docker で 1 タスク 12〜15 秒、
+# 採点機の実測の報告では 30〜60 秒。少なめに見て予算を使い切ると、1 件の超過で提出全体がエラーになるため、多めの 1 分を取る
+SANDBOX_SETUP_MINUTES = 1.0
+# 見積もりの誤差に備えて、12 時間の 92% を超えたら警告する。12 時間を超える見積もりはエラーにする
+SCORER_TIME_SAFETY = 0.92
+# vLLM は prompt + max_tokens が max_model_len を超える要求を拒否する。出力枠を大きく取るほど、長くなった会話が弾かれる
+MAX_OUTPUT_TOKENS_WARN = 16384
+GRADING_TIMEOUT_WARN_SECONDS = 120
+MAX_ADAPTERS = 8
+MAX_LORA_RANK = 128
+
+
+def projected_scorer_hours(eval_config):
+    """全タスクを予算いっぱいまで使ったときの採点の所要時間（時間）。"""
+    from src.stack import SCORER_STARTUP_MINUTES, SCORER_TASK_COUNT
+
+    minutes = SCORER_TASK_COUNT * (eval_config["max_time_minutes"] + SANDBOX_SETUP_MINUTES) + SCORER_STARTUP_MINUTES
+    return minutes / 60
+
+
+def static_check(agent_dir):
+    """採点側の制約と、このリポジトリの方針に照らして agent/ を検査し、(errors, warnings) を返す。"""
+    from swegemma.config import ALLOWED_SUBMISSION_EXTENSIONS, MAX_SUBMISSION_SIZE_BYTES
+
+    from src.stack import MODEL_NAME, SCORER_TIME_LIMIT_HOURS
+
+    agent_dir = Path(agent_dir)
+    errors, warnings = [], []
+    paths = [agent_dir / rel for rel in bundle_files(agent_dir)]
+    links = [p for p in agent_dir.rglob("*") if p.is_symlink()]
+    if links:
+        errors.append(f"symlink は使えない: {[str(p.relative_to(agent_dir)) for p in links]}")
+    bad_ext = [
+        p.relative_to(agent_dir).as_posix() for p in paths if p.suffix.lower() not in ALLOWED_SUBMISSION_EXTENSIONS
+    ]
+    if bad_ext:
+        errors.append(f"採点側が受け付けない拡張子: {bad_ext}")
+    total = sum(p.stat().st_size for p in paths)
+    if total >= MAX_SUBMISSION_SIZE_BYTES:
+        errors.append(f"展開後の合計 {total / 2**30:.2f} GiB が上限 3 GiB 以上")
+
+    try:
+        eval_config = load_eval_config(agent_dir)
+    except ValueError as e:
+        errors.append(str(e))
+    else:
+        hours = projected_scorer_hours(eval_config)
+        if hours > SCORER_TIME_LIMIT_HOURS:
+            errors.append(
+                f"予算を使い切ると採点に約 {hours:.1f} 時間かかり、12 時間を超える。"
+                "超えると提出全体がエラーになるため、max_time_minutes を減らす"
+            )
+        elif hours > SCORER_TIME_LIMIT_HOURS * SCORER_TIME_SAFETY:
+            warnings.append(
+                f"予算を使い切ると採点に約 {hours:.1f} 時間かかり、12 時間の {SCORER_TIME_SAFETY:.0%} を超える。"
+                "提出前に Kaggle の 4xL4 で 1 タスクあたりの実時間を確かめる"
+            )
+        if eval_config["timeout_seconds"] < GRADING_TIMEOUT_WARN_SECONDS:
+            warnings.append(
+                f"timeout_seconds {eval_config['timeout_seconds']} 秒は採点時の pytest の制限時間にもなる。"
+                "正しいパッチでもテストが時間切れで落ちうる"
+            )
+
+    try:
+        configs = _agent_configs(agent_dir)
+    # adk_submission の YAML 読み込みは失敗の種類ごとに別の例外を投げるため、型を絞らずに検査の失敗として返す
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"agent の YAML を読めない: {type(e).__name__}: {e}")
+        return errors, warnings
+    models = {c.get("model") for _, c in configs if c.get("model")}
+    if models != {MODEL_NAME}:
+        errors.append(f"model は全 agent で {MODEL_NAME} にする: {sorted(models)}")
+    for rel, config in configs:
+        gen = config.get("generate_content_config") or {}
+        if gen.get("max_output_tokens", MAX_OUTPUT_TOKENS_WARN) >= MAX_OUTPUT_TOKENS_WARN:
+            warnings.append(
+                f"{rel}: max_output_tokens が {MAX_OUTPUT_TOKENS_WARN} 以上（未指定なら既定の 16384）。"
+                f"会話が {32768 - MAX_OUTPUT_TOKENS_WARN} tokens を超えると vLLM が要求を拒否する"
+            )
+        if (gen.get("thinking_config") or {}).get("thinking_level") is not None:
+            warnings.append(f"{rel}: thinking_level は vLLM では reasoning_effort に化けるため、thinking_budget を使う")
+
+    adapters = _adapters(agent_dir) if (agent_dir / "adapters").is_dir() else []
+    if len(adapters) > MAX_ADAPTERS:
+        errors.append(f"adapter は {MAX_ADAPTERS} 個まで: {len(adapters)} 個")
+    for a in adapters:
+        if a["r"] > MAX_LORA_RANK:
+            errors.append(f"adapter {a['name']} の rank {a['r']} が上限 {MAX_LORA_RANK} を超える")
+    return errors, warnings
+
+
+def compile_check(agent_dir):
+    """採点側と同じ手順で agent/ を検証し、ADK の agent に組み立てる。失敗すれば例外を投げる。
+
+    モデルの口は使わないため、どこにもつながらない api_base を渡す。
+    """
+    from adk_submission import compile_submission, discover_adapters
+    from adk_submission.discovery import validate_directory
+    from swegemma.config import ALLOWED_ADAPTER_EXTENSIONS, build_submission_limits
+    from swegemma.context import SwegemmaContext
+    from swegemma.models import setup_gemma_model_registry, validate_single_declared_model
+    from swegemma.models.registry import resolve_swegemma_adapter
+
+    agent_dir = str(Path(agent_dir).resolve())
+    limits, generation_constraints = build_submission_limits()
+    validate_directory(agent_dir, limits)
+    validate_single_declared_model(agent_dir)
+    adapters = discover_adapters(agent_dir, adapter_extensions=ALLOWED_ADAPTER_EXTENSIONS)
+    models = setup_gemma_model_registry(api_base="http://127.0.0.1:9/v1", api_key="EMPTY", adapter_manifest=adapters)
+    return compile_submission(
+        submission_dir=agent_dir,
+        tool_registry=SwegemmaContext().create_tools(),
+        model_registry=models,
+        limits=limits,
+        generation_constraints=generation_constraints,
+        adapter_manifest=adapters,
+        adapter_resolver_fn=lambda base, info: resolve_swegemma_adapter(base, info, models),
+    )
+
+
+# zip の中の時刻を固定し、同じ中身なら同じバイト列にする。提出物の zip の sha256 を記録と突き合わせるため
+_ZIP_EPOCH = (1980, 1, 1, 0, 0, 0)
+
+
+def build_zip(agent_dir, out_path):
+    """agent/ をルートに置いた決定的な zip を作り、その sha256 を返す。"""
+    import zipfile
+
+    agent_dir = Path(agent_dir)
+    out_path = Path(out_path)
+    with zipfile.ZipFile(out_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for rel in bundle_files(agent_dir):
+            info = zipfile.ZipInfo(rel, date_time=_ZIP_EPOCH)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            zf.writestr(info, (agent_dir / rel).read_bytes())
+    return file_sha256(out_path)
