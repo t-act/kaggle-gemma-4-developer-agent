@@ -95,7 +95,7 @@ def up(args):
     push(args)
     remote_shell("mkdir -p /root/.kaggle", args.session)
     # トークンを待つ間に GPU ランタイムを回収されないよう、続けて setup を呼んで VM を動かし続ける
-    print(f"続けて make colab-setup を実行する（トークンが届くまで VM を動かしながら待つ）")
+    print("続けて make colab-setup を実行する（トークンが届くまで VM を動かしながら待つ）")
 
 
 def push(args):
