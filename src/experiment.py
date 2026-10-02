@@ -15,7 +15,11 @@ from src.bundle import bundle_sha256, describe_agent
 from src.evalsets import evalset_record, load_evalset
 from src.paths import AGENT_DIR, CONFIG_FILE, EXPERIMENTS_DIR, PROJECT_ROOT, RECORDS_DIR
 from src.results import (
+    AGENT_SCHEMA,
+    ORIGIN_PATTERNS,
+    RECORD_SCHEMA,
     RUN_SCHEMA,
+    effective_eval_config_errors,
     load_results,
     now_iso,
     results_path,
@@ -60,11 +64,11 @@ def git_hash():
 
 
 def load_config(exp_dir):
-    config = yaml.safe_load((Path(exp_dir) / CONFIG_FILE).read_text())
+    config = yaml.safe_load((Path(exp_dir) / CONFIG_FILE).read_text()) or {}
     missing = CONFIG_KEYS - set(config)
     if missing:
         raise ValueError(f"{CONFIG_FILE} にキーがない: {sorted(missing)}")
-    # 空のまま走らせると、何を確かめた run なのか後から分からなくなるため、学習前に止める
+    # 空のまま走らせると、何を確かめた run なのか後から分からなくなるため、評価の前に止める
     for key in ("hypothesis", "changes"):
         if not str(config[key] or "").strip():
             raise ValueError(f"{CONFIG_FILE} の {key} が空。記入してから実行する")
@@ -85,7 +89,11 @@ def init_results(exp_dir):
             )
         # run がまだなければ、config.yaml と agent/ の最新を写し直す
         if not results["runs"]:
-            results.update({k: config[k] for k in ("hypothesis", "changes", "tags")}, agent=agent)
+            results.update(
+                {k: config[k] for k in ("origin", "parent", "hypothesis", "changes")},
+                tags=config["tags"] or [],
+                agent=agent,
+            )
     else:
         results = {
             "exp_id": exp_dir.name,
@@ -111,9 +119,62 @@ def next_run_id(results, evalset_name, platform):
     return f"{prefix}{max(numbers, default=0) + 1}"
 
 
-def _check(results, exp_dir):
+def check_config(exp_dir, known_ids):
+    """config.yaml と agent/ を検査し、(errors, warnings) を返す。
+
+    results.json は最初の run で作られるため、make new の直後の実験はこれでしか検査できない。
+    """
+    exp_dir = Path(exp_dir)
+    errors, warns = [], []
+    path = exp_dir / CONFIG_FILE
+    if not path.exists():
+        return [f"{CONFIG_FILE} がない"], []
+    try:
+        config = yaml.safe_load(path.read_text()) or {}
+    except yaml.YAMLError as e:
+        return [f"{CONFIG_FILE} を YAML として読めない: {e}"], []
+    missing = CONFIG_KEYS - set(config)
+    if missing:
+        errors.append(f"{CONFIG_FILE} にキーがない: {sorted(missing)}")
+    else:
+        origin, parent = config["origin"], config["parent"]
+        if origin not in ORIGIN_PATTERNS:
+            errors.append(f"origin {origin!r} は {list(ORIGIN_PATTERNS)} のどれでもない")
+        elif not re.match(ORIGIN_PATTERNS[origin], exp_dir.name):
+            errors.append(f"origin {origin} の実験は {ORIGIN_PATTERNS[origin]} で命名する")
+        if parent == exp_dir.name:
+            errors.append("parent に自分自身を指定している")
+        elif parent is not None and parent not in known_ids:
+            errors.append(f"parent {parent} が experiments/ に存在しない")
+        tags = config["tags"] or []
+        if not isinstance(tags, list) or not all(isinstance(t, str) and t for t in tags):
+            errors.append("tags が空でない文字列のリストでない")
+        for key in ("hypothesis", "changes"):
+            if not str(config[key] or "").strip():
+                warns.append(f"{CONFIG_FILE} の {key} が空。記入するまで EvalRun は実行しない")
+
+    agent_dir = exp_dir / AGENT_DIR
+    if not agent_dir.is_dir():
+        errors.append(f"{AGENT_DIR}/ がない")
+        return errors, warns
+    try:
+        agent = describe_agent(agent_dir)
+    # adk の YAML 読み込みや adapter の読み込みを通るため、投げる例外の型を絞れない
+    except Exception as e:
+        errors.append(f"{AGENT_DIR}/ を要約できない: {type(e).__name__}: {e}")
+    else:
+        errors += [f"{AGENT_DIR}: {e}" for e in schema_errors(agent, AGENT_SCHEMA)]
+    return errors, warns
+
+
+def _validation_errors(results, exp_dir):
     known_ids = {p.name for p in EXPERIMENTS_DIR.iterdir() if p.is_dir()}
     errors, _ = validate(results, exp_dir, known_ids)
+    return errors
+
+
+def _check(results, exp_dir):
+    errors = _validation_errors(results, exp_dir)
     if errors:
         raise ValueError(f"{Path(exp_dir).name} の results が不正:\n" + "\n".join(f"  - {e}" for e in errors))
 
@@ -158,6 +219,9 @@ class EvalRun:
             "error": None,
         }
         errors = schema_errors(self.run, RUN_SCHEMA)
+        # env の食い違いは results.json の検証でも見つかるが、評価を回し切った後では GPU の時間が無駄になるため、ここで止める
+        if not errors:
+            errors = effective_eval_config_errors(self.results["agent"]["eval_config"], self.env)
         if errors:
             raise ValueError("run の記録が不正:\n" + "\n".join(f"  - {e}" for e in errors))
         self.results["runs"].append(self.run)
@@ -168,10 +232,20 @@ class EvalRun:
         return self
 
     def finish(self, records, usage):
+        # 書き出してから検証すると、不正な records と status=done が残るため、書く前に止めて run を failed にする
+        errors = [
+            f"records の {r.get('instance_id', '?')}: {e}" for r in records for e in schema_errors(r, RECORD_SCHEMA)
+        ]
+        errors += [f"usage: {e}" for e in schema_errors(usage, RUN_SCHEMA["properties"]["usage"])]
+        if errors:
+            raise ValueError("finish() の引数が不正:\n" + "\n".join(f"  - {e}" for e in errors))
         expected = set(self.instance_ids)
         got = [r["instance_id"] for r in records]
         if set(got) != expected or len(got) != len(expected):
-            raise ValueError(f"records が評価セットと一致しない: 不足 {sorted(expected - set(got))}")
+            raise ValueError(
+                f"records が評価セットと一致しない: 不足 {sorted(expected - set(got))}、"
+                f"余分 {sorted(set(got) - expected)}、件数 {len(got)}（評価セットは {len(expected)}）"
+            )
         records = sorted(records, key=lambda r: r["instance_id"])
         write_records(self.exp_dir, self.run_id, records)
         resolved = sum(r["resolved"] for r in records)
@@ -183,6 +257,7 @@ class EvalRun:
     def __exit__(self, exc_type, exc, tb):
         self.run["finished_at"] = now_iso()
         self.run["wall_time_sec"] = round(time.perf_counter() - self._started, 1)
+        invalid = []
         if exc_type is not None:
             self.run["status"] = "failed"
             self.run["error"] = f"{exc_type.__name__}: {exc}"
@@ -191,9 +266,14 @@ class EvalRun:
             self.run["error"] = "finish() を呼ばずに終了した"
         else:
             self.run["status"] = "done"
+            # 検証に通らない run を done のまま書くと、以後の make validate がこの実験全体を止めるため、failed として残す
+            invalid = _validation_errors(self.results, self.exp_dir)
+            if invalid:
+                self.run["status"] = "failed"
+                self.run["error"] = "記録の検証に失敗した: " + "; ".join(invalid)
         write_results(self.exp_dir, self.results)
-        if self.run["status"] == "done":
-            _check(self.results, self.exp_dir)
-        elif exc_type is None:
+        if invalid:
+            raise ValueError(f"{self.exp_dir.name} の results が不正:\n" + "\n".join(f"  - {e}" for e in invalid))
+        if self.run["status"] == "failed" and exc_type is None:
             raise RuntimeError(self.run["error"])
         return False

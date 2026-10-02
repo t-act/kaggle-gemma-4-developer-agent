@@ -12,7 +12,7 @@ from pathlib import Path
 
 import jsonschema
 
-from src.evalsets import evalset_path, ids_sha256
+from src.evalsets import evalset_path, ids_sha256, validate_evalset
 from src.paths import RECORDS_DIR, RESULTS_FILE
 
 # 人間の起案は exp001、Claude Code の起案は expA001。アイデアの出所を ID だけで区別するため
@@ -316,6 +316,26 @@ def schema_errors(instance, schema):
     ]
 
 
+def effective_eval_config_errors(eval_config, env):
+    """env.effective_eval_config が agent の eval_config に time_scale を掛けたものになっているか。
+
+    time_scale で伸び縮みさせるのは max_time_minutes だけ。回数と pytest の制限時間は GPU の速さに依らないため。
+    """
+    effective = env["effective_eval_config"]
+    errors = [
+        f"env.effective_eval_config.{key} {effective[key]} が agent.eval_config の {eval_config[key]} と一致しない"
+        for key in ("timeout_seconds", "max_tool_calls", "max_turns")
+        if effective[key] != eval_config[key]
+    ]
+    expected = eval_config["max_time_minutes"] * env["time_scale"]
+    if not math.isclose(effective["max_time_minutes"], expected, rel_tol=1e-6):
+        errors.append(
+            f"env.effective_eval_config.max_time_minutes {effective['max_time_minutes']} が "
+            f"agent.eval_config.max_time_minutes × time_scale（{expected:g}）と一致しない"
+        )
+    return errors
+
+
 def validate(results, exp_dir, known_ids, current_bundle_sha256=None):
     """スキーマに加えて、スキーマでは表せないフィールド間の整合と records との一致を検査する。
 
@@ -357,17 +377,22 @@ def validate(results, exp_dir, known_ids, current_bundle_sha256=None):
         if run["bundle_sha256"] != agent_sha:
             errors.append(f"{label}: 実行時の agent/ の sha256 が results.json の agent と一致しない")
         ev = run["evalset"]
-        if not rid.startswith(f"{ev['id']}_v{ev['version']}-"):
-            errors.append(f"{label}: run_id の接頭辞が評価セット {ev['id']}_v{ev['version']} と一致しない")
-        ev_path = evalset_path(f"{ev['id']}_v{ev['version']}")
+        ev_name = f"{ev['id']}_v{ev['version']}"
+        if not rid.startswith(f"{ev_name}-"):
+            errors.append(f"{label}: run_id の接頭辞が評価セット {ev_name} と一致しない")
+        errors += [f"{label}: {e}" for e in effective_eval_config_errors(results["agent"]["eval_config"], run["env"])]
+        ev_path = evalset_path(ev_name)
         ev_ids = None
-        if ev_path.exists():
-            ev_data = json.loads(ev_path.read_text())
+        if not ev_path.exists():
+            errors.append(f"{label}: 評価セットのファイル {ev_path.name} がない")
+        elif validate_evalset(ev_data := json.loads(ev_path.read_text()), ev_name):
+            errors.append(f"{label}: 評価セットのファイル {ev_path.name} が不正")
+        else:
             ev_ids = set(ev_data["instance_ids"])
             if ev_data["sha256"] != ev["sha256"]:
                 errors.append(f"{label}: 評価セットの sha256 が evalsets/ のファイルと一致しない")
-        else:
-            errors.append(f"{label}: 評価セットのファイル {ev_path.name} がない")
+            if len(ev_ids) != ev["n"]:
+                errors.append(f"{label}: evalset.n {ev['n']} が評価セットの件数 {len(ev_ids)} と一致しない")
 
         if run["status"] != "done":
             if run["status"] == "running":
@@ -388,10 +413,20 @@ def validate(results, exp_dir, known_ids, current_bundle_sha256=None):
         if not rpath.exists():
             errors.append(f"{label}: {RECORDS_DIR}/{rid}.jsonl がない")
             continue
-        records = load_records(exp_dir, rid)
-        for rec in records:
-            for e in schema_errors(rec, RECORD_SCHEMA):
-                errors.append(f"{label}: records の {rec.get('instance_id', '?')}: {e}")
+        try:
+            records = load_records(exp_dir, rid)
+        except json.JSONDecodeError as e:
+            errors.append(f"{label}: records を JSON Lines として読めない: {e}")
+            continue
+        record_errors = [
+            f"{label}: records の {rec.get('instance_id', '?') if isinstance(rec, dict) else '?'}: {e}"
+            for rec in records
+            for e in schema_errors(rec, RECORD_SCHEMA)
+        ]
+        # 以降の突き合わせはキーが揃っている前提のため、スキーマ違反があればこの run の検査をここで打ち切る
+        if record_errors:
+            errors += record_errors
+            continue
         rec_ids = [r["instance_id"] for r in records]
         if len(rec_ids) != len(set(rec_ids)):
             errors.append(f"{label}: records に instance_id の重複がある")
@@ -402,12 +437,17 @@ def validate(results, exp_dir, known_ids, current_bundle_sha256=None):
         if sum(r["resolved"] for r in records) != score["resolved"]:
             errors.append(f"{label}: records の resolved の合計が score.resolved と一致しない")
         regrade = run["regrade"]
-        if regrade is not None:
-            graded = [r for r in records if r["regrade_resolved"] is not None]
+        graded = [r for r in records if r["regrade_resolved"] is not None]
+        if regrade is None:
+            if graded:
+                errors.append(f"{label}: regrade が null なのに records に regrade_resolved がある")
+        else:
             if len(graded) != regrade["n"]:
                 errors.append(f"{label}: regrade.n が records の regrade_resolved の件数と一致しない")
             if sum(r["regrade_resolved"] for r in graded) != regrade["resolved"]:
                 errors.append(f"{label}: regrade.resolved が records の regrade_resolved の合計と一致しない")
+            if not math.isclose(regrade["rate"], regrade["resolved"] / regrade["n"], abs_tol=1e-9):
+                errors.append(f"{label}: regrade.rate が resolved / n と一致しない")
 
     if results["runs"] and all(r["status"] == "done" for r in results["runs"]) and not results["conclusion"]:
         warnings.append("conclusion が未記入")
