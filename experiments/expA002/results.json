@@ -1,0 +1,133 @@
+{
+  "exp_id": "expA002",
+  "origin": "claude",
+  "parent": "expA001",
+  "created_at": "2026-10-02T15:34:10+00:00",
+  "hypothesis": "thinking_budget を 4096 から 1024 に下げると、1 ターンの思考が短くなって 4.5 分の時間予算の中で進められる手数が増え、expA001 で 30 件中 12 件あった時間切れが減って解決数が増える",
+  "changes": "configs/sampling.yaml の thinking_budget を 4096 から 1024 にした（coder と analyzer の両方に効く）。max_output_tokens 8192 は expA001 のまま",
+  "tags": [
+    "sampling",
+    "thinking-budget",
+    "no-lora"
+  ],
+  "agent": {
+    "bundle_sha256": "1bf2f9440a1255fced53fcd24bb1f5c42cc4b78298b5e7834ec3fb51769bb7de",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 2,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/analyzer.md",
+      "prompts/system.md",
+      "sub_agents/code_analyzer.yaml"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-02T15:34:10+00:00",
+      "finished_at": "2026-10-02T16:14:30+00:00",
+      "wall_time_sec": 2420.2,
+      "git_hash": "ba7bde2",
+      "bundle_sha256": "1bf2f9440a1255fced53fcd24bb1f5c42cc4b78298b5e7834ec3fb51769bb7de",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/root/.cache/kagglehub/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 125.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 841,
+        "llm_calls": 895,
+        "total_tokens": 0,
+        "agent_seconds_mean": 225.8,
+        "decode_tok_s": 126.5
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 6,
+        "n": 30,
+        "rate": 0.2,
+        "graded_at": "2026-10-03T01:25:23+09:00",
+        "mismatches": [
+          "rich_3006",
+          "rich_3043",
+          "rich_3278",
+          "rich_3882",
+          "rich_3894",
+          "rich_3905"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（並列 3）で Docker 再採点 6/30（20.0%）、expA001 から +1（1 勝 0 敗、p=1.0、新たに rich_3278）。時間切れは 19→14 件に減ったが、ツール 40 回の使い切りが 1→6 件に増えた。thinking を短くすると手数は増えるが、回数の上限に当たる。差はノイズと区別できない。採否は人間が判断する"
+}
