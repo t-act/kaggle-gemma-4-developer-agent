@@ -14,11 +14,31 @@ Gemma 4 Developer Agent（Kaggle、main track）の実験リポジトリの設�
 
 | 場所 | 担当 |
 |---|---|
-| Mac（Apple M5、24GB） | コード、実験記録、ダッシュボード。Docker（linux/amd64）による採点（gold・empty の対照、Colab のパッチの再採点）。提出用 zip の作成と検証、提出 |
-| Colab（A100 80GB が主） | vLLM 0.19.1 でモデルを動かし、エージェントにパッチを作らせる（Phase 1）。サンドボックスは `subprocess` |
+| Mac（Apple M5、24GB） | コード、実験記録、ダッシュボード。Docker（linux/amd64）による採点（gold・empty の対照、Colab のパッチの再採点）。提出用 zip の作成と検証、提出。Colab CLI の操作 |
+| Colab（G4 = RTX PRO 6000 96GB が主） | vLLM 0.19.1 でモデルを動かし、エージェントにパッチを作らせる（Phase 1）。サンドボックスは `subprocess` |
 | Kaggle ノートブック（4×L4） | 提出候補の 1 タスクあたりの時間と、12 時間に収まるかの較正 |
 
 Mac で 31B は動かない（ユニファイドメモリの作業セットの上限が約 19GB）。Colab では Docker が動かないため、Colab の採点は `subprocess` で行い、採用の判断には Mac の Docker で採点し直した値（regrade）を使う。
+
+### Colab の動かし方
+
+公式の Colab CLI（`uv tool install google-colab-cli`）で、Mac から GPU ランタイムを確保して評価する（`scripts/colab.py`）。
+
+1. `make colab-up`: G4、H100、A100 の順に確保を試し、リポジトリを git bundle で送る。VM に GitHub のトークンは置かない
+2. 人が Kaggle のトークンを送る: `colab upload -s g4da ~/.kaggle/access_token /root/.kaggle/access_token`
+3. `make colab-setup SET=<評価セット>`: `scripts/setup_gpu.sh`（依存の導入）、評価セット分の競技データ、モデル（Kaggle の v2）を取得する。VM の上で切り離して走らせ、ログを見て待つ
+4. `make colab-eval EXP=<実験> SET=<評価セット>`: 評価し、`results.json` と `records/` を手元に持ち帰る
+5. `make colab-down`: ランタイムを止める（G4 は約 9 CU/時）
+
+実測（2026-10-02、G4）: セットアップ 10〜15 分（2 回目以降は数分）、vLLM の起動 90〜130 秒、生成 約 50 tok/s。採点機（4×L4）の生成速度の推定は 25〜35 tok/s なので、時間の比べ方は `time_scale` で補正する。
+
+### GPU 環境の依存
+
+`scripts/setup_gpu.sh` は wheelhouse の 41 個の wheel と torch 2.10.0+cu128 を Python 3.12 の `.venv` に入れる。
+
+- wheelhouse は依存の宣言が互いに矛盾している（google-adk 1.36.1 は starlette<1、prometheus-fastapi-instrumentator 8.1.0 は starlette>=1、xgrammar 0.2.5 は transformers<5）。公式ノートは Kaggle のイメージに `--no-deps` で重ねて矛盾を無視している。Colab には土台がないので依存を解決し、矛盾は override で採点側の版に寄せる。計測用の 3 つ（OpenTelemetry の exporter、prometheus 連携）は推論に関わらないので、両立する版を PyPI から選ばせる
+- `.venv` の Python は uv が配るものを使う。Colab の python3.12 は ensurepip を持たず、swegemma の subprocess サンドボックスが `venv.create` で落ちる
+- GPU 環境では `uv run --no-sync` で呼ぶ。`uv run` が lock に合わせ直すと vLLM が消えるため
 
 ## ディレクトリ
 
@@ -74,10 +94,23 @@ data/ vendor/ models/   競技データ、公式 wheel、モデル（gitignore�
 
 ## 評価セット
 
-1. Mac の Docker で、129 タスクそれぞれの gold パッチと空パッチを採点する（`make controls BACKEND=docker`）。Colab の CPU ランタイムでも同じことを `subprocess` で行う（`make controls BACKEND=subprocess`）。
-2. 「gold で解決し、空で解決しない」タスクを sound とする。両方のバックエンドで sound なタスクだけを使う。
-3. sound なタスクを repo ごとの比率で層別し、seed を固定して `dev30`（毎回の比較用、約 30 タスク）と `holdout`（採用判断と提出前だけ）に分ける。
+1. Mac の Docker で、129 タスクそれぞれの gold パッチと空パッチを採点する（`make controls BACKEND=docker PROFILE=overlay`）。
+2. 「gold で解決し、空で解決しない」タスクを sound とする。
+3. sound なタスクを repo ごとの比率で層別し、seed を固定して `dev30`（毎回の比較用、約 30 タスク）と `holdout`（採用判断と提出前だけ）に分ける（`make evalset`）。
 4. 評価セットのファイルは `version` を上げない限り書き換えない。wheelhouse が更新されたら controls から作り直す。
+
+### 採点の画像（profile）
+
+| profile | 中身 | 用途 |
+|---|---|---|
+| `public` | 競技データの `docker/Dockerfile.public` と公開 wheel のまま | 採点側の公開環境の再現 |
+| `overlay` | `public` に、公開 wheel に欠けていたテスト依存（`evalsets/overlay_wheels.txt`）を pip で足したもの | 評価セットの対照と再採点 |
+
+公式画像のままでは、129 タスクのうち sound なのは 39（rich 38、fastapi 1）だった。fastapi は typing_inspection などの欠け、requests は pytest-httpbin の欠けで gold も落ちる。
+
+- 依存は wheels ディレクトリではなく画像に入れる。swegemma は展開済み wheel の tar を一時ディレクトリに名前だけでキャッシュし、`pytest_httpbin` は展開の対象から外しているため
+- inline-snapshot は入れない。pytest のプラグインとして起動時に rich を読み込み、rich のタスクで修正前のワークスペースではなく公開版の rich がテストされる（空パッチでも通る）
+- fastapi は overlay でもほとんど採点できない。公開 wheel に starlette が 55 版あり、ハーネスは最新（1.6.0）を選ぶため、古いコミットの fastapi が `Router.__init__()` で落ちる
 
 `smoke3_v1` は配線の確認用で、対照を取っていない。スコアの比較には使わない。
 

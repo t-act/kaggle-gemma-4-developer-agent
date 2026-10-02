@@ -20,18 +20,26 @@
 - 外部データとモデル: 公開されていて誰でも使えるものは可。蒸留は各モデルのライセンスに従う限り可（ホスト、D742807）
 - LB（10-01）: 首位 0.17、0.15 が数チーム、0.13 が多数
 
+## 環境の事実（2026-10-02 時点）
+
+- Colab: Pay As You Go の CU で G4（RTX PRO 6000 Blackwell、96GB）を確保できる。H100 は拒否された。G4 は約 9 CU/時。vLLM 0.19.1 は Blackwell で動き、起動 90〜130 秒、生成 約 50 tok/s（採点機の推定 25〜35 tok/s）
+- smoke3_v1 の 3 タスクを G4 で回すと、セットアップ込みで約 3 CU だった
+- 評価セット: 公式画像のままでは sound が 39 件（rich 38、fastapi 1）。欠けたテスト依存を足した overlay 画像で 47 件（rich 38、fastapi 9）。requests は pytest-httpbin を足すと gold は通るが空パッチでも通るものがあり、sound は 0。fastapi の大半は、公開 wheel の starlette の最新版（1.6.0）が古い fastapi と合わずに落ちる
+- dev30_v1 = fastapi 6 + rich 24、holdout_v1 = fastapi 3 + rich 14（seed 0）。dev30 のうち 9 件は 2025-01 より前の issue で、モデルが答えを覚えている可能性がある
+- Colab の subprocess 採点はテスト依存を入れず、Colab の venv のパッケージでテストを走らせる。採否には Mac の Docker（overlay）での再採点を使う
+
 ## 仮説
 
 - exp001（human, 2026-10-01）: 公式 sample_submission の構成を、採点の 12 時間に収まる予算（1 タスク 4.5 分・40 回・50 ターン・コマンド 180 秒）で動かすと、以後の比較基準になる
 
 ## 結論
 
-（まだない）
+- smoke3_v1（2026-10-02、配線の確認）: exp001 を Colab（G4）で回し、Mac の Docker で採点し直すまでの流れがつながった。0/3 で、Colab と Docker の採点は一致。rich_3061 はツール呼び出しの上限 40 回を使い切った。比較には使わない
 
 ## 次の一手
 
-- 評価セットを作る: Mac の Docker で gold・empty の対照（`make controls BACKEND=docker`）、Colab の CPU で同じことを subprocess で行い、`make evalset` で dev30_v1 と holdout_v1 を固定する
-- Colab で exp001 を smoke3_v1 で回し、セットアップ（vLLM 0.19.1 と Python 3.12 の venv）が通るか確かめる
+- exp001 を dev30_v1 で回し、Docker で採点し直して基準値を作る（G4 で約 1 時間、約 9 CU の見込み）
+- 提出前に Kaggle の 4×L4 で 1 タスクあたりの実時間を測り、`time_scale` と 12 時間に収まるかを確かめる
 
 ## 提案
 
@@ -40,3 +48,6 @@ Claude Code の改善案。採否は人間が判断する。
 - `max_output_tokens` を 16384 から 8192 に下げる。プロンプトが 16k tokens を超えると vLLM が要求を拒否するため。thinking_budget との兼ね合いがあるので、単独の実験で確かめる
 - LoRA は、Kaggle の 4×L4 で「わざと重みを乱した adapter で出力が変わること」と「20k tokens のプロンプトが通ること」を確かめてから着手する
 - 最初の提出は、09-30 以降の採点失敗（D744807）がホストに解消されたのを確かめてから行う
+- exp001 の予算（1 タスク 4.5 分）は、セットアップを 1 分と見ると 120 タスクで約 11.1 時間になり、12 時間の 92% を超える。Kaggle の 4×L4 で実時間を測るまでは 4.0 分にする案も残す
+- 評価セットは rich に偏り（47 件中 38 件）、LB は非公開リポジトリ由来なので、手元の差は LB の差の弱い代理にしかならない。タスクを増やすなら、SWE-Gym や SWE-rebench から、Docker で採点できる Python リポジトリのタスクを足す（評価セットの version を上げる）
+- dev30 と holdout に分けず、47 件すべてを毎回回す案もある。1 回の費用は約 1.5 倍になるが、1 タスクで動く率が 3.3% から 2.1% に下がる

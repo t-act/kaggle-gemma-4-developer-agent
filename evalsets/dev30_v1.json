@@ -1,0 +1,43 @@
+{
+  "id": "dev30",
+  "version": 1,
+  "harness_version": "wheelhouse-2026-09-30",
+  "controls": [
+    "docker-overlay"
+  ],
+  "seed": 0,
+  "instance_ids": [
+    "fastapi_14258",
+    "fastapi_14851",
+    "fastapi_14986",
+    "fastapi_15280",
+    "fastapi_15589",
+    "fastapi_15800",
+    "rich_3006",
+    "rich_3043",
+    "rich_3052",
+    "rich_3105",
+    "rich_3180",
+    "rich_3278",
+    "rich_3471",
+    "rich_3506",
+    "rich_3521",
+    "rich_3675",
+    "rich_3772",
+    "rich_3882",
+    "rich_3894",
+    "rich_3905",
+    "rich_3930",
+    "rich_3934",
+    "rich_3935",
+    "rich_3938",
+    "rich_3942",
+    "rich_3944",
+    "rich_4006",
+    "rich_4075",
+    "rich_4076",
+    "rich_4077"
+  ],
+  "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+  "notes": "毎回の比較用。対照 ['docker-overlay'] で gold が通り空パッチが通らない 47 件から、repo の比率で層別して分けた（seed 0）。30 件（{'fastapi': 6, 'rich': 24}）、2025-01 より前の issue: ['rich_3006', 'rich_3043', 'rich_3052', 'rich_3105', 'rich_3180', 'rich_3278', 'rich_3471', 'rich_3506', 'rich_3521']"
+}

@@ -1,0 +1,30 @@
+{
+  "id": "holdout",
+  "version": 1,
+  "harness_version": "wheelhouse-2026-09-30",
+  "controls": [
+    "docker-overlay"
+  ],
+  "seed": 0,
+  "instance_ids": [
+    "fastapi_14372",
+    "fastapi_15588",
+    "fastapi_15661",
+    "rich_2725",
+    "rich_2943",
+    "rich_3061",
+    "rich_3063",
+    "rich_3067",
+    "rich_3454",
+    "rich_3470",
+    "rich_3480",
+    "rich_3518",
+    "rich_3535",
+    "rich_3676",
+    "rich_3718",
+    "rich_3777",
+    "rich_3953"
+  ],
+  "sha256": "1f1a24b455d082f213972124dba2f1cc9ed278ad867d287aec2fc223020ba629",
+  "notes": "採用判断と提出前だけに使う。対照 ['docker-overlay'] で gold が通り空パッチが通らない 47 件から、repo の比率で層別して分けた（seed 0）。17 件（{'fastapi': 3, 'rich': 14}）、2025-01 より前の issue: ['rich_2725', 'rich_2943', 'rich_3061', 'rich_3063', 'rich_3067', 'rich_3454', 'rich_3470', 'rich_3480', 'rich_3518', 'rich_3535']"
+}
