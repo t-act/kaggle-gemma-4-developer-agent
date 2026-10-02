@@ -12,7 +12,7 @@ Kaggle「Google - The Gemma 4 Developer Agent Competition」（main track）の�
 ## 計算資源
 
 - Mac（Apple M5、24GB）: コード、記録、Docker（linux/amd64）での採点、提出用 zip の作成。31B は動かない
-- Colab（G4 = RTX PRO 6000 96GB が主。Pay As You Go では H100 は使えない）: vLLM でパッチを作る評価。Mac から Colab CLI で動かす（`make colab-up` → トークン送付 → `make colab-setup` → `make colab-eval` → `make colab-down`）。ブラウザ用の入口は `notebooks/colab_eval.ipynb`
+- Colab（G4 = RTX PRO 6000 96GB が主。Pay As You Go では H100 は使えない）: vLLM でパッチを作る評価。Mac から Colab CLI で動かす。通常は `make colab-run EXP=<id> SET=<評価セット>`（確保 → セットアップ → 評価 → 回収 → 必ず停止を、切り離して 1 回で行う）。途中でトークン送付を求められたら人が送る。ブラウザ用の入口は `notebooks/colab_eval.ipynb`
 - Kaggle ノートブック（4×L4）: 提出前の時間の較正
 
 Colab の G4 は確保しているだけで約 9 CU/時を消費する。評価が終わったら必ず `make colab-down` で止める。残高は `colab usage` で確かめる。
@@ -44,7 +44,7 @@ Colab の G4 は確保しているだけで約 9 CU/時を消費する。評価�
 - `make image` / `make overlay`: 採点用のサンドボックス画像（公式、linux/amd64）と、欠けたテスト依存を足した overlay 画像を作る
 - `make new FROM=exp001 ORIGIN=claude`: 実験を複製する
 - `make bundle EXP=exp001`: `agent/` を検査し、compile を通し、`submission.zip` を作る
-- `make colab-up` / `make colab-setup SET=dev30_v1` / `make colab-eval EXP=exp001 SET=dev30_v1` / `make colab-down`: Colab CLI で GPU を確保し、評価して結果を持ち帰り、止める
+- `make colab-run EXP=exp001 SET=dev30_v1`: Colab CLI で GPU を確保し、評価して結果を持ち帰り、必ず止める（ログは data/colab/）。個別の手順は `make colab-up` / `colab-setup` / `colab-eval` / `colab-down`
 - `make eval EXP=exp001 SET=dev30_v1`: GPU 環境の中で評価する（Colab の VM 上では `RUN="uv run --no-sync"`。colab-eval は VM 上で同じ scripts/eval.py を呼ぶ）
 - `make regrade EXP=exp001 RUN_ID=dev30_v1-colab-r1`: Colab のパッチを Mac の Docker で採点し直す
 - `make controls BACKEND=docker PROFILE=overlay` / `make evalset`: 評価セットの材料（gold・empty の対照）と評価セットを作る

@@ -31,15 +31,29 @@ GPU_PREFERENCE = ["G4", "H100", "A100"]
 POLL_SECONDS = 30
 
 
+# colab コマンド 1 回の制限時間と再試行の回数。WebSocket が切れたまま戻らず、評価の後の回収で止まったことがあるため
+CALL_TIMEOUT_SECONDS = 600
+CALL_RETRIES = 3
+
+
+def _call(cmd, input=None, check=True, capture=True):
+    for attempt in range(1, CALL_RETRIES + 1):
+        try:
+            return subprocess.run(
+                cmd, input=input, check=check, capture_output=capture, text=True, timeout=CALL_TIMEOUT_SECONDS
+            )
+        except subprocess.TimeoutExpired:
+            print(f"{' '.join(cmd[:3])} が {CALL_TIMEOUT_SECONDS} 秒で返らない（{attempt}/{CALL_RETRIES}）", flush=True)
+    raise TimeoutError(f"{' '.join(cmd[:3])} が {CALL_RETRIES} 回とも返らない")
+
+
 def colab(*args, check=True, capture=True):
-    return subprocess.run(["colab", *args], check=check, capture_output=capture, text=True)
+    return _call(["colab", *args], check=check, capture=capture)
 
 
 def remote_python(code, session):
     """VM の Jupyter カーネルで Python を実行し、標準出力を返す。"""
-    out = subprocess.run(
-        ["colab", "exec", "-s", session], input=code, capture_output=True, text=True, check=True
-    ).stdout
+    out = _call(["colab", "exec", "-s", session], input=code).stdout
     return "\n".join(line for line in out.splitlines() if not line.startswith("[colab]"))
 
 
@@ -174,6 +188,16 @@ def down(args):
     colab("usage", capture=False)
 
 
+def run(args):
+    """確保から停止までを 1 回で行う。途中で何が起きても最後に止める。G4 は待っているだけで約 9 CU/時を使うため。"""
+    try:
+        up(args)
+        setup(args)
+        evaluate(args)
+    finally:
+        down(args)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Colab CLI で GPU ランタイムを動かして評価する")
     parser.add_argument("--session", default=SESSION)
@@ -190,8 +214,15 @@ def main():
     p.add_argument("--kv-cache-dtype")
     p.add_argument("--timeout-minutes", type=int, default=240)
     sub.add_parser("down")
+    p = sub.add_parser("run", help="up、setup、eval を続けて行い、最後に必ず down する")
+    p.add_argument("--gpu", choices=GPU_PREFERENCE)
+    p.add_argument("--exp", required=True)
+    p.add_argument("--evalset", required=True)
+    p.add_argument("--time-scale", type=float, default=1.0)
+    p.add_argument("--kv-cache-dtype")
+    p.add_argument("--timeout-minutes", type=int, default=240)
     args = parser.parse_args()
-    {"up": up, "push": push, "setup": setup, "eval": evaluate, "down": down}[args.command](args)
+    {"up": up, "push": push, "setup": setup, "eval": evaluate, "down": down, "run": run}[args.command](args)
 
 
 if __name__ == "__main__":

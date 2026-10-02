@@ -15,7 +15,7 @@ BACKEND ?= docker
 PROFILE ?= public
 
 .PHONY: setup wheelhouse-harness wheelhouse data data-subset model setup-gpu image new bundle eval regrade \
-	controls evalset validate dashboard test submit submissions sync-lb overlay colab-up colab-setup colab-eval colab-down
+	controls evalset validate dashboard test submit submissions sync-lb overlay colab-up colab-setup colab-eval colab-down colab-run
 
 # Mac の開発環境。公式 wheel のうちハーネスの 3 つだけを vendor/ に置いてから uv sync する
 setup: wheelhouse-harness
@@ -84,6 +84,15 @@ colab-eval:
 	@test -n "$(EXP)" || { echo "例: make colab-eval EXP=exp001 SET=dev30_v1"; exit 1; }
 	$(RUN) python scripts/colab.py eval --exp $(EXP) --evalset $(SET) --time-scale $(TIME_SCALE)
 	$(MAKE) validate
+
+# 確保から停止までを、Claude Code や端末が落ちても止まらないよう切り離して回す。ログは data/colab/<EXP>-<SET>.log。
+# トークンの送付を待つ間に、人が colab upload -s g4da ~/.kaggle/access_token /root/.kaggle/access_token を実行する
+colab-run:
+	@test -n "$(EXP)" || { echo "例: make colab-run EXP=exp001 SET=dev30_v1"; exit 1; }
+	@mkdir -p data/colab
+	nohup $(RUN) python scripts/colab.py run --exp $(EXP) --evalset $(SET) --time-scale $(TIME_SCALE) \
+		> data/colab/$(EXP)-$(SET).log 2>&1 &
+	@echo "data/colab/$(EXP)-$(SET).log に記録する。終わったら make validate と make regrade を行う"
 
 # つないでいるだけで CU を消費するため、評価が終わったら止める
 colab-down:
