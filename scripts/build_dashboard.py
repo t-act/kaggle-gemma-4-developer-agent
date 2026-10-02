@@ -63,7 +63,7 @@ def main():
 
     payload = {
         "competition": COMPETITION,
-        "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "generated_at": datetime.now().astimezone().strftime("%Y-%m-%d %H:%M"),
         "experiments": experiment_rows(report),
     }
     # </script> を含む文字列で埋め込み先のタグが閉じないよう、</ をエスケープする

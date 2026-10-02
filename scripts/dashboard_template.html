@@ -184,7 +184,7 @@ function jumpTo(id) {
   setTimeout(() => card.classList.remove("flash"), 1500);
 }
 
-document.getElementById("meta").textContent = `${data.competition} ・ 生成 ${data.generated_at} ・ 実験 ${exps.length} 件`;
+document.getElementById("meta").textContent = `${data.competition} ・ ${data.generated_at} ・ 実験 ${exps.length} 件`;
 
 function renderSchemes() {
   const box = document.getElementById("schemes");
