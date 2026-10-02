@@ -4,9 +4,9 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from src.bundle import bundle_sha256
+from src.bundle import agent_knobs, bundle_files, bundle_sha256, file_sha256
 from src.metric import paired_comparison, scheme_summaries
-from src.paths import COMPETITION, DASHBOARD_PATH, EXPERIMENTS_DIR
+from src.paths import AGENT_DIR, COMPETITION, DASHBOARD_PATH, EXPERIMENTS_DIR
 from src.results import load_all
 
 TEMPLATE = Path(__file__).with_name("dashboard_template.html")
@@ -17,6 +17,7 @@ def experiment_rows(report):
     rows = []
     for path, results, _, _ in report:
         exp_dir = path.parent
+        knobs = agent_knobs(exp_dir / AGENT_DIR)
         rows.append(
             {
                 "exp_id": results["exp_id"],
@@ -30,6 +31,9 @@ def experiment_rows(report):
                 "lb": results["lb"],
                 "eval_config": results["agent"]["eval_config"],
                 "schemes": scheme_summaries(exp_dir, results),
+                "knobs": knobs["knobs"],
+                "prompts": knobs["prompts"],
+                "files": {rel: file_sha256(exp_dir / AGENT_DIR / rel) for rel in bundle_files(exp_dir / AGENT_DIR)},
                 "failed_runs": [r["run_id"] for r in results["runs"] if r["status"] == "failed"],
             }
         )

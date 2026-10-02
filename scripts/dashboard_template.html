@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Exp Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 :root {
   color-scheme: light;
@@ -88,6 +89,39 @@ tbody tr:last-child td { border-bottom: 0; }
 .matrix th.iid, .matrix td.iid { text-align: left; font-family: var(--font-mono); white-space: nowrap; }
 .cell { width: 26px; height: 18px; border-radius: 3px; margin: 0 auto; border: 1px solid var(--hairline); }
 .empty-note { padding: var(--s-lg); color: var(--muted); }
+.knob-group th { background: var(--surface-soft); color: var(--muted); font-size: 12px; text-align: left; }
+.knobs td { font-size: 13px; }
+.knobs td.key { font-family: var(--font-mono); white-space: nowrap; color: var(--body-strong); }
+.knobs td.val { font-family: var(--font-mono); max-width: 360px; word-break: break-word; }
+.knobs td.changed { background: rgba(204, 120, 92, 0.16); box-shadow: inset 3px 0 0 var(--primary); }
+.tag { display: inline-block; font: 500 12px/1.4 var(--font-mono); background: rgba(204, 120, 92, 0.16); color: var(--body-strong);
+  border-radius: var(--r-sm); padding: 1px 6px; margin: 0 4px 4px 0; }
+.toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: var(--s-sm); }
+details { border: 1px solid var(--hairline); border-radius: var(--r-md); margin-bottom: var(--s-xs); background: var(--surface-soft); }
+summary { cursor: pointer; padding: 8px 12px; font-size: 13px; }
+details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-space: pre-wrap; border-top: 1px solid var(--hairline); background: var(--canvas); }
+.marker { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: middle; }
+.marker.human { border-radius: 50%; background: var(--series-human); }
+.marker.claude { background: var(--series-claude); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.chart-box { position: relative; height: 260px; background: var(--surface-soft); border-radius: var(--r-lg); padding: var(--s-md); }
+.card { border: 1px solid var(--hairline); border-radius: var(--r-lg); margin-bottom: var(--s-xs); scroll-margin-top: 16px; background: transparent; }
+.card > summary { list-style: none; padding: 12px var(--s-md); font-size: 14px; }
+.card > summary::-webkit-details-marker { display: none; }
+.card > summary::before { content: "▸"; color: var(--muted); margin-right: 8px; display: inline-block; transition: transform .15s; }
+.card[open] > summary::before { transform: rotate(90deg); }
+.card .body { padding: 0 var(--s-md) var(--s-md); }
+.best { font: 600 11px/1 var(--font-sans); color: var(--canvas); background: var(--primary); border-radius: var(--r-pill); padding: 3px 7px; margin-left: 6px; }
+.card.flash { box-shadow: 0 0 0 2px var(--primary); }
+.card-head { display: inline-flex; flex-wrap: wrap; gap: var(--s-md); align-items: baseline; }
+.card-head h3 { margin: 0; font: 600 15px var(--font-mono); color: var(--ink); min-width: 100px; }
+.stat { font-size: 13px; color: var(--muted); }
+.stat b { color: var(--ink); font: 500 16px var(--font-mono); }
+.card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-md); margin-top: var(--s-md); font-size: 14px; }
+.card-grid h4 { margin: 0 0 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.card details { margin-top: var(--s-sm); }
+.matrix th a { color: var(--body-strong); }
+.card .table-wrap { border: 0; border-radius: 0; }
+@media (max-width: 720px) { .card-grid { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .tiles { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -96,42 +130,66 @@ tbody tr:last-child td { border-bottom: 0; }
 <header>
   <h1>Exp Dashboard</h1>
   <div class="caption" id="meta"></div>
-  <div class="caption">解決率は Docker で採点し直した値（regrade）があればそちらを使う。public LB は約 58 タスクで、1 タスクが約 0.017 に当たる。</div>
   <div class="filters" id="schemes" role="group" aria-label="評価条件"></div>
-  <div class="tiles" id="tiles"></div>
 </header>
 <section>
-  <h2>実験</h2>
-  <div class="caption">同じ評価条件（評価セット、サンドボックス、HARNESS_VERSION）の run だけを並べる。親との比較は、同じタスクでの勝ち・負け・引き分けと符号検定の p 値。</div>
-  <div class="table-wrap"><table>
-    <thead><tr>
-      <th>実験</th><th>親</th><th>仮説 / 変更</th><th class="num">run</th><th>解決率（95% 区間）</th>
-      <th>採点</th><th class="num">親との差</th><th class="num">LB</th><th>所見</th>
-    </tr></thead>
-    <tbody id="rows"></tbody>
-  </table></div>
+  <h2>解決率の推移</h2>
+  <div class="caption">縦線は 95% 区間。点を押すとその実験へ移る。</div>
+  <div class="chart-box"><canvas id="trend"></canvas></div>
 </section>
 <section>
-  <h2>タスク別</h2>
-  <div class="caption">セルの濃さは、その実験の run でタスクが解決された割合。</div>
-  <div class="table-wrap"><table class="matrix" id="matrix"></table></div>
+  <h2>実験</h2>
+  <div id="cards"></div>
+</section>
+<section>
+  <details><summary>タスク別の解決</summary><div class="table-wrap"><table class="matrix" id="matrix"></table></div></details>
 </section>
 </main>
 <script id="payload" type="application/json">__PAYLOAD__</script>
 <script>
 const data = JSON.parse(document.getElementById("payload").textContent);
-const exps = data.experiments;
-const schemes = [...new Set(exps.flatMap(e => Object.keys(e.schemes)))].sort();
-let current = schemes[schemes.length - 1] || null;
+const exps = [...data.experiments].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+const byId = Object.fromEntries(exps.map(e => [e.exp_id, e]));
+// smoke は疎通の確認用で比較に使わないため、表示しない
+const schemes = [...new Set(exps.flatMap(e => Object.keys(e.schemes)))].filter(x => !x.startsWith("smoke")).sort();
+const count = x => exps.filter(e => e.schemes[x]).length;
+let current = schemes.reduce((a, x) => (a === null || count(x) > count(a) ? x : a), null);
 const pct = x => (x * 100).toFixed(1) + "%";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmt = v => typeof v === "object" && v !== null ? JSON.stringify(v) : String(v);
+const SEP = "\u0000";
+const knobMap = e => Object.fromEntries(e.knobs.map(k => [k.group + SEP + k.key, fmt(k.value)]));
+const derived = new Set(["予算" + SEP + "12 時間の見積もり（h）"]);
+const marker = o => `<span class="marker ${o}" aria-hidden="true"></span>`;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function changedKeys(e) {
+  const p = byId[e.parent];
+  if (!p) return null;
+  const a = knobMap(e), b = knobMap(p);
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => !derived.has(k) && a[k] !== b[k]);
+}
+function changedFiles(e) {
+  const p = byId[e.parent];
+  if (!p) return null;
+  return [...new Set([...Object.keys(e.files), ...Object.keys(p.files)])].filter(f => e.files[f] !== p.files[f]).sort();
+}
+
+function jumpTo(id) {
+  const card = document.getElementById(`exp-${id}`);
+  if (!card) return;
+  card.open = true;
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+  card.classList.add("flash");
+  setTimeout(() => card.classList.remove("flash"), 1500);
+}
 
 document.getElementById("meta").textContent = `${data.competition} ・ 生成 ${data.generated_at} ・ 実験 ${exps.length} 件`;
 
 function renderSchemes() {
   const box = document.getElementById("schemes");
   if (!schemes.length) { box.innerHTML = '<span class="caption">完了した run はまだない</span>'; return; }
-  box.innerHTML = schemes.map(s => `<button class="chip mono" aria-pressed="${s === current}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
+  box.innerHTML = schemes.map(s => `<button class="chip mono" aria-pressed="${s === current}" data-s="${esc(s)}" title="${esc(s)}">${esc(s.split(":")[0])}</button>`).join("");
   box.querySelectorAll("button").forEach(b => b.onclick = () => { current = b.dataset.s; render(); });
 }
 
@@ -147,26 +205,97 @@ function renderTiles() {
   ].map(([l, v, s]) => `<div class="tile"><div class="tile-label">${l}</div><div class="tile-value">${v}</div><div class="tile-sub">${esc(s)}</div></div>`).join("");
 }
 
-function renderRows() {
-  document.getElementById("rows").innerHTML = exps.map(e => {
-    const s = e.schemes[current];
-    const vs = e.vs_parent[current];
-    const rate = s ? `<span class="num">${pct(s.rate)}</span> <span class="dim num">${s.resolved}/${s.n}</span>
-      <div class="bar"><span style="left:0;width:${s.rate * 100}%"></span><i style="left:${s.ci[0] * 100}%;width:${(s.ci[1] - s.ci[0]) * 100}%"></i></div>` : '<span class="dim">—</span>';
-    const diff = vs ? `<span class="${vs.delta > 0 ? "good" : vs.delta < 0 ? "bad" : ""}">${vs.delta >= 0 ? "+" : ""}${pct(vs.delta)}</span>
-      <div class="dim">${vs.wins}勝 ${vs.losses}敗 p=${vs.p.toFixed(2)}</div>` : '<span class="dim">—</span>';
-    const failed = e.failed_runs.length ? `<div class="bad caption">失敗 ${e.failed_runs.length}</div>` : "";
-    return `<tr>
-      <td class="mono"><span class="origin ${e.origin}"></span>${esc(e.exp_id)}</td>
-      <td class="mono dim">${esc(e.parent ?? "—")}</td>
-      <td class="text">${esc(e.hypothesis)}<div class="dim">${esc(e.changes)}</div></td>
-      <td class="num">${s ? s.n_runs : 0}${failed}</td>
-      <td>${rate}</td>
-      <td class="caption">${s ? esc(s.graded_by) : ""}</td>
-      <td class="num">${diff}</td>
-      <td class="num">${e.lb.public != null ? e.lb.public.toFixed(2) : "—"}</td>
-      <td class="text">${esc(e.conclusion) || '<span class="dim">未記入</span>'}</td>
-    </tr>`;
+let chart = null;
+function renderTrend() {
+  if (chart) chart.destroy();
+  const canvas = document.getElementById("trend");
+  if (typeof Chart === "undefined") { canvas.replaceWith(Object.assign(document.createElement("div"), { className: "empty-note", textContent: "Chart.js を読み込めなかった" })); return; }
+  const done = exps.filter(e => e.schemes[current]);
+  const order = new Map(exps.map((e, i) => [e.exp_id, i + 1]));
+  const text = css("--muted"), grid = css("--hairline");
+  const series = { human: css("--series-human"), claude: css("--series-claude") };
+  const pts = o => done.filter(e => e.origin === o).map(e => ({ x: order.get(e.exp_id), y: e.schemes[current].rate * 100, exp: e }));
+  let best = null;
+  const bestLine = done.map(e => { best = Math.max(best ?? 0, e.schemes[current].rate); return { x: order.get(e.exp_id), y: best * 100 }; });
+  // 95% 区間は散布図の上に縦線として重ねる。エラーバー用のプラグインを足さずに済ませるため
+  const ciPlugin = { id: "ci", afterDatasetsDraw(c) {
+    const { ctx, scales: { x, y } } = c;
+    ctx.save(); ctx.strokeStyle = text; ctx.lineWidth = 1;
+    for (const e of done) {
+      const [lo, hi] = e.schemes[current].ci, px = x.getPixelForValue(order.get(e.exp_id));
+      ctx.beginPath(); ctx.moveTo(px, y.getPixelForValue(lo * 100)); ctx.lineTo(px, y.getPixelForValue(hi * 100)); ctx.stroke();
+    }
+    ctx.restore();
+  } };
+  chart = new Chart(canvas, {
+    data: { datasets: [
+      ...["human", "claude"].map(o => ({ type: "scatter", label: o, data: pts(o), backgroundColor: series[o], borderColor: css("--canvas"), borderWidth: 2,
+        pointStyle: o === "claude" ? "triangle" : "circle", pointRadius: o === "claude" ? 8 : 6.5, pointHoverRadius: 10, pointHitRadius: 14, order: 1 })).filter(d => d.data.length),
+      { type: "line", label: "ベスト推移", data: bestLine, stepped: true, borderColor: css("--muted-soft"), borderWidth: 2, pointRadius: 0, pointHitRadius: 0, pointStyle: "line", order: 10 },
+    ] },
+    options: {
+      maintainAspectRatio: false, animation: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { filter: i => i.raw && i.raw.exp, displayColors: false, callbacks: {
+          title: items => items[0].raw.exp.exp_id,
+          label: i => { const s = i.raw.exp.schemes[current]; return `${pct(s.rate)}（${s.resolved}/${s.n}）`; } } },
+      },
+      scales: {
+        x: { type: "linear", min: 0.5, max: exps.length + 0.5, grid: { color: grid },
+          // 端に余白を取るため min を 0.5 にしており、既定の目盛りは半端な位置に立つ。実験ごとの整数位置に置き直す
+          afterBuildTicks: ax => { ax.ticks = exps.map((_, i) => ({ value: i + 1 })); }, ticks: { stepSize: 1, color: text, callback: v => exps[v - 1]?.exp_id ?? "" }, },
+        y: { min: 0, suggestedMax: 40, grid: { color: grid }, ticks: { color: text, callback: v => v + "%" }, },
+      },
+      // render() がグラフを作り直すため、移動は Chart.js のイベント処理が終わってから走らせる
+      onClick: (_ev, els, c) => { const p = els.length && c.data.datasets[els[0].datasetIndex].data[els[0].index]; if (p && p.exp) setTimeout(() => jumpTo(p.exp.exp_id)); },
+      onHover: (ev, els, c) => { ev.native.target.style.cursor = els.some(a => c.data.datasets[a.datasetIndex].data[a.index].exp) ? "pointer" : "default"; },
+    },
+    plugins: [ciPlugin],
+  });
+}
+
+function knobTable(e) {
+  const mine = knobMap(e), parent = byId[e.parent] ? knobMap(byId[e.parent]) : null;
+  const rows = e.knobs.map(k => {
+    const id = k.group + SEP + k.key, v = mine[id], pv = parent ? parent[id] : undefined;
+    const changed = parent && !derived.has(id) && v !== pv;
+    return `<tr><td class="key">${esc(k.key)}</td><td class="val${changed ? " changed" : ""}">${esc(v)}</td>${parent ? `<td class="val dim">${pv === undefined ? "—" : esc(pv)}</td>` : ""}</tr>`;
+  }).join("");
+  return `<div class="table-wrap"><table class="knobs"><thead><tr><th>項目</th><th>値</th>${parent ? `<th>親（${esc(e.parent)}）</th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function renderCards() {
+  const bestRate = Math.max(-1, ...exps.filter(e => e.schemes[current]).map(e => e.schemes[current].rate));
+  document.getElementById("cards").innerHTML = [...exps].reverse().map(e => {
+    const s = e.schemes[current], vs = e.vs_parent[current];
+    const c = changedKeys(e), f = changedFiles(e);
+    const change = c === null ? '<span class="dim">基準</span>'
+      : !c.length ? '<span class="bad">変更なし</span>'
+      : c.map(k => `<span class="tag">${esc(k.split(SEP)[1])}</span>`).join("")
+        + (f.length > 1 ? `<div class="bad caption">複数のファイルを変えている: ${esc(f.join(", "))}</div>` : "");
+    const rate = s ? `<b>${pct(s.rate)}</b> ${s.resolved}/${s.n}` : "<b>—</b>";
+    const diff = vs ? `<b class="${vs.delta > 0 ? "good" : vs.delta < 0 ? "bad" : ""}">${vs.delta >= 0 ? "+" : ""}${pct(vs.delta)}</b> p=${vs.p.toFixed(2)}` : "";
+    const isBest = s && s.rate === bestRate;
+    const short = c && c.length ? `<span class="dim caption">${esc(c.map(k => k.split(SEP)[1].split(": ").pop()).filter((x, i, a) => a.indexOf(x) === i).join(", "))}</span>` : "";
+    return `<details class="card" id="exp-${esc(e.exp_id)}">
+      <summary><span class="card-head">
+        <h3>${marker(e.origin)}${esc(e.exp_id)}</h3>
+        <span class="stat">${rate}${isBest ? '<span class="best">BEST</span>' : ""}</span>
+        ${diff ? `<span class="stat">${diff}</span>` : ""}
+        ${e.lb.public != null ? `<span class="stat">LB <b>${e.lb.public.toFixed(2)}</b></span>` : ""}
+        ${e.failed_runs.length ? `<span class="stat bad">失敗 run ${e.failed_runs.length}</span>` : ""}
+        ${short}
+      </span></summary>
+      <div class="body">
+      <div class="card-grid">
+        <div><h4>変更（親 ${esc(e.parent ?? "なし")}）</h4>${change}</div>
+        <div><h4>仮説</h4>${esc(e.hypothesis)}</div>
+        <div style="grid-column: 1 / -1"><h4>所見</h4>${esc(e.conclusion) || '<span class="dim">未記入</span>'}</div>
+      </div>
+      <details><summary>設定</summary>${knobTable(e)}</details>
+      </div>
+    </details>`;
   }).join("");
 }
 
@@ -175,16 +304,17 @@ function renderMatrix() {
   const cols = exps.filter(e => e.schemes[current]);
   if (!cols.length) { table.innerHTML = '<tr><td class="empty-note">この条件の run はまだない</td></tr>'; return; }
   const ids = [...new Set(cols.flatMap(e => Object.keys(e.schemes[current].per_instance)))].sort();
-  const head = `<thead><tr><th class="iid">タスク</th>${cols.map(e => `<th class="mono">${esc(e.exp_id)}</th>`).join("")}</tr></thead>`;
+  const head = `<thead><tr><th class="iid">タスク</th>${cols.map(e => `<th class="mono"><a href="#exp-${esc(e.exp_id)}" data-jump="${esc(e.exp_id)}">${esc(e.exp_id)}</a></th>`).join("")}</tr></thead>`;
   const body = ids.map(id => `<tr><td class="iid">${esc(id)}</td>${cols.map(e => {
     const v = e.schemes[current].per_instance[id];
     if (v == null) return '<td class="dim">·</td>';
     return `<td><div class="cell" title="${pct(v)}" style="background:rgba(var(--cell-on),${0.1 + 0.9 * v})"></div></td>`;
   }).join("")}</tr>`).join("");
   table.innerHTML = head + `<tbody>${body}</tbody>`;
+  table.querySelectorAll("a[data-jump]").forEach(a => a.onclick = ev => { ev.preventDefault(); jumpTo(a.dataset.jump); });
 }
 
-function render() { renderSchemes(); renderTiles(); renderRows(); renderMatrix(); }
+function render() { renderSchemes(); renderTrend(); renderCards(); renderMatrix(); }
 render();
 </script>
 </body>

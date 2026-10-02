@@ -125,6 +125,53 @@ def describe_agent(agent_dir):
     }
 
 
+def _flatten(prefix, value):
+    if isinstance(value, dict):
+        return [kv for k, v in value.items() for kv in _flatten(f"{prefix}.{k}", v)]
+    return [(prefix, value)]
+
+
+def _tool_label(tool):
+    if isinstance(tool, str):
+        return tool
+    if isinstance(tool, dict) and isinstance(tool.get("agent_tool"), dict):
+        return f"agent_tool({tool['agent_tool']['config_path']})"
+    return json.dumps(tool, ensure_ascii=False, sort_keys=True)
+
+
+def agent_knobs(agent_dir):
+    """提出物で変えられる設定を (区分, 項目, 値) の平たい列にする。実験どうしを項目ごとに突き合わせるため。
+
+    プロンプトは本文が長いため、値には行数と sha256 の先頭を入れ、本文は prompts に分けて返す。
+    """
+    agent_dir = Path(agent_dir)
+    knobs = [("予算", k, v) for k, v in load_eval_config(agent_dir).items()]
+    knobs.append(("予算", "12 時間の見積もり（h）", round(projected_scorer_hours(load_eval_config(agent_dir)), 2)))
+    prompts = {}
+    for rel, config in _agent_configs(agent_dir):
+        name = config.get("name", rel)
+        knobs.append(("構成", f"{name}: 種類", config.get("agent_class", "LlmAgent")))
+        knobs.append(("構成", f"{name}: 定義", rel))
+        knobs.append(("構成", f"{name}: model", config.get("model")))
+        subs = [s.get("config_path", s) if isinstance(s, dict) else s for s in config.get("sub_agents") or []]
+        if subs:
+            knobs.append(("構成", f"{name}: sub_agents", ", ".join(map(str, subs))))
+        knobs.append(("ツール", name, ", ".join(_tool_label(t) for t in config.get("tools") or [])))
+        knobs += [("サンプリング", f"{name}: {k[1:]}", v) for k, v in _flatten("", config.get("generate_content_config") or {})]
+        text = config.get("instruction") or ""
+        if text:
+            digest = hashlib.sha256(text.encode()).hexdigest()[:8]
+            knobs.append(("プロンプト", name, f"{text.count(chr(10)) + 1} 行 · {len(text)} 字 · {digest}"))
+            prompts[name] = text
+        other = sorted(set(config) - {"name", "model", "instruction", "tools", "generate_content_config", "sub_agents", "agent_class", "description"})
+        knobs += [("その他", f"{name}: {k}", json.dumps(config[k], ensure_ascii=False, sort_keys=True)) for k in other]
+    skills = [f for f in bundle_files(agent_dir) if f.startswith("skills/")]
+    knobs.append(("skill", "ファイル", ", ".join(skills) or "なし"))
+    adapters = _adapters(agent_dir)
+    knobs.append(("adapter", "LoRA", ", ".join(f"{a['name']} (r={a['r']}, {a['sha256'][:8]})" for a in adapters) or "なし"))
+    return {"knobs": [{"group": g, "key": k, "value": v} for g, k, v in knobs], "prompts": prompts}
+
+
 # 採点の 12 時間の見積もりに使う値。サンドボックスの準備（snapshot の展開と依存の導入）は Mac の Docker で 1 タスク 12〜15 秒、
 # 採点機の実測の報告では 30〜60 秒。少なめに見て予算を使い切ると、1 件の超過で提出全体がエラーになるため、多めの 1 分を取る
 SANDBOX_SETUP_MINUTES = 1.0
