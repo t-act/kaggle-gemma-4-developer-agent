@@ -32,7 +32,11 @@ TOKEN_PATH = "/root/.kaggle/access_token"
 # 32k の文脈を bf16 の KV キャッシュで収めるには 80GB 級が要る。H100 は Pay As You Go では使えなかった
 GPU_PREFERENCE = ["G4", "H100", "A100"]
 POLL_SECONDS = 30
-STATUS_PATH = DATA_DIR / "colab" / "status.json"
+STATUS_DIR = DATA_DIR / "colab"
+# セッションごとに分ける。G4 を複数台で同時に回すと、1 つのファイルでは進捗が混ざるため
+STATUS_PATH = STATUS_DIR / f"status-{SESSION}.json"
+# 進捗の確認のような短い呼び出しの制限時間。WebSocket が切れて返らないとき、長く待たずに取り直すため
+POLL_CALL_TIMEOUT_SECONDS = 90
 
 
 def write_status(**updates):
@@ -67,14 +71,12 @@ CALL_TIMEOUT_SECONDS = 600
 CALL_RETRIES = 3
 
 
-def _call(cmd, input=None, check=True, capture=True):
+def _call(cmd, input=None, check=True, capture=True, timeout=CALL_TIMEOUT_SECONDS):
     for attempt in range(1, CALL_RETRIES + 1):
         try:
-            return subprocess.run(
-                cmd, input=input, check=check, capture_output=capture, text=True, timeout=CALL_TIMEOUT_SECONDS
-            )
+            return subprocess.run(cmd, input=input, check=check, capture_output=capture, text=True, timeout=timeout)
         except subprocess.TimeoutExpired:
-            print(f"{' '.join(cmd[:3])} が {CALL_TIMEOUT_SECONDS} 秒で返らない（{attempt}/{CALL_RETRIES}）", flush=True)
+            print(f"{' '.join(cmd[:3])} が {timeout} 秒で返らない（{attempt}/{CALL_RETRIES}）", flush=True)
     raise TimeoutError(f"{' '.join(cmd[:3])} が {CALL_RETRIES} 回とも返らない")
 
 
@@ -82,9 +84,9 @@ def colab(*args, check=True, capture=True):
     return _call(["colab", *args], check=check, capture=capture)
 
 
-def remote_python(code, session):
+def remote_python(code, session, timeout=CALL_TIMEOUT_SECONDS):
     """VM の Jupyter カーネルで Python を実行し、標準出力を返す。"""
-    out = _call(["colab", "exec", "-s", session], input=code).stdout
+    out = _call(["colab", "exec", "-s", session], input=code, timeout=timeout).stdout
     return "\n".join(line for line in out.splitlines() if not line.startswith("[colab]"))
 
 
@@ -112,7 +114,7 @@ def wait_log(log, session, timeout_minutes, progress=None):
     started = time.monotonic()
     tail = f"import re\nt = open({log!r}, errors='replace').read().replace('\\r', '\\n')\nm = re.search(r'^DONE (\\d+)$', t, re.M)\nprint('STATUS', m.group(1) if m else 'RUNNING')\nprint('\\n'.join(t.splitlines()[-8:]))\n"
     while True:
-        out = remote_python(tail, session)
+        out = remote_python(tail, session, timeout=POLL_CALL_TIMEOUT_SECONDS)
         status = out.split("STATUS ", 1)[1].split()[0] if "STATUS " in out else "RUNNING"
         if status != "RUNNING":
             print(out)
@@ -141,7 +143,7 @@ def eval_progress(exp, total, session):
     )
 
     def progress(_, elapsed):
-        out = remote_python(count_code, session)
+        out = remote_python(count_code, session, timeout=POLL_CALL_TIMEOUT_SECONDS)
         done = int(out.split("COUNT ", 1)[1].split()[0]) if "COUNT " in out else 0
         eta = f"、残り約 {minutes(elapsed / done * (total - done))}" if done else ""
         line = f"[{exp}] 評価中 {done}/{total}、経過 {minutes(elapsed)}{eta}"
@@ -192,7 +194,7 @@ def wait_token(session, timeout_minutes=20):
     check = f"import os\nprint('TOKEN', os.path.getsize({TOKEN_PATH!r}) if os.path.exists({TOKEN_PATH!r}) else 0)\n"
     started = time.monotonic()
     print(f"Kaggle のトークンを待っている: colab upload -s {session} ~/.kaggle/access_token {TOKEN_PATH}", flush=True)
-    while "TOKEN 0" in remote_python(check, session):
+    while "TOKEN 0" in remote_python(check, session, timeout=POLL_CALL_TIMEOUT_SECONDS):
         if time.monotonic() - started > timeout_minutes * 60:
             sys.exit(f"{timeout_minutes} 分待ってもトークンが届かない。make colab-down で止める")
         time.sleep(POLL_SECONDS)
@@ -273,7 +275,10 @@ def run(args):
     try:
         up(args)
         write_status(phase="token", progress="Kaggle のトークンを待っている")
-        notify("Colab", "G4 を確保した。Kaggle のトークンを送る")
+        notify(
+            f"Colab {args.session}",
+            f"G4 を確保した。トークンを送る: colab upload -s {args.session} ~/.kaggle/access_token {TOKEN_PATH}",
+        )
         setup(args)
         for exp in exps:
             args.exp = exp
@@ -292,22 +297,29 @@ def run(args):
         down(args)
         status = write_status(phase="stopped", progress="G4 を止めた", balance_end=cu_balance())
         summary = "、".join(f"{e}: {results.get(e, '未実行')}" for e in exps)
-        notify("Colab の評価が終わった", summary)
+        notify(f"Colab {args.session} の評価が終わった", summary)
 
 
 def status_cmd(args):
-    if not STATUS_PATH.exists():
+    paths = sorted(STATUS_DIR.glob("status*.json"))
+    if not paths:
         sys.exit("run の記録がない")
-    s = json.loads(STATUS_PATH.read_text())
-    elapsed = time.time() - s["started_at"]
-    print(f"段階: {s['phase']}  開始から {minutes(elapsed)}  評価セット {s['evalset']}")
-    print(f"  {s.get('progress', '')}")
-    for exp, state in s["exps"].items():
-        print(f"  {exp}: {state}")
-    end = s.get("balance_end") or cu_balance()
-    if s.get("balance_start") is not None and end is not None:
-        print(f"CU: 消費 {s['balance_start'] - end:.1f}、残高 {end:.1f}")
-    print(f"最終更新 {minutes(time.time() - s['updated_at'])}前")
+    balance = cu_balance()
+    for path in paths:
+        st = json.loads(path.read_text())
+        session = path.stem.removeprefix("status-") if path.stem != "status" else SESSION
+        print(
+            f"[{session}] 段階: {st['phase']}  開始から {minutes(time.time() - st['started_at'])}  評価セット {st['evalset']}"
+        )
+        print(f"  {st.get('progress', '')}")
+        for exp, state in st["exps"].items():
+            print(f"  {exp}: {state}")
+        end = st.get("balance_end")
+        if end is not None and st.get("balance_start") is not None:
+            print(f"  CU: 消費 {st['balance_start'] - end:.1f}")
+        print(f"  最終更新 {minutes(time.time() - st['updated_at'])}前")
+    if balance is not None:
+        print(f"CU の残高 {balance:.1f}（全セッション合計の消費は残高の減りで見る）")
 
 
 def main():
@@ -337,6 +349,8 @@ def main():
     p.add_argument("--timeout-minutes", type=int, default=240)
     sub.add_parser("status")
     args = parser.parse_args()
+    global STATUS_PATH
+    STATUS_PATH = STATUS_DIR / f"status-{args.session}.json"
     {"up": up, "push": push, "setup": setup, "eval": evaluate, "down": down, "run": run, "status": status_cmd}[
         args.command
     ](args)

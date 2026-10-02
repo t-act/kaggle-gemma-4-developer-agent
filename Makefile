@@ -12,6 +12,7 @@ TIME_SCALE ?= 1.0
 CONCURRENCY ?= 1
 # Colab の評価の並列数。G4 の 1 ストリーム（約 50 tok/s）は採点機（推定 25〜35 tok/s）より速いため、並列で速度を近づける（2026-10-02 決定）
 EVAL_CONCURRENCY ?= 3
+PARALLEL ?= 0
 BACKEND ?= docker
 # 採点の画像。overlay は公開 wheel に欠けたテスト依存を足したもの（make overlay で作る）
 PROFILE ?= public
@@ -89,13 +90,23 @@ colab-eval:
 
 # 確保から停止までを、Claude Code や端末が落ちても止まらないよう切り離して回す。ログは data/colab/<EXP>-<SET>.log。
 # EXP に複数の実験を空白区切りで渡すと、セットアップ 1 回で続けて評価する。例: make colab-run EXP="expA001 expA002" SET=dev30_v1
+# PARALLEL=1 を付けると、実験ごとに G4 を 1 台ずつ確保して同時に回す（CU はほぼ同じで、時間が台数分の 1 になる）
 # トークンの送付を待つ間に、人が colab upload -s g4da ~/.kaggle/access_token /root/.kaggle/access_token を実行する
 colab-run:
 	@test -n "$(EXP)" || { echo "例: make colab-run EXP=exp001 SET=dev30_v1"; exit 1; }
 	@mkdir -p data/colab
+ifeq ($(PARALLEL),1)
+	@for e in $(EXP); do \
+		nohup $(RUN) python scripts/colab.py --session g4da-$$e run --gpu G4 --exp $$e --evalset $(SET) --time-scale $(TIME_SCALE) \
+			--concurrency $(EVAL_CONCURRENCY) > data/colab/$$e-$(SET).log 2>&1 & \
+		echo "$$e: セッション g4da-$$e、ログ data/colab/$$e-$(SET).log"; \
+	done
+	@echo "各セッションでトークンを求められたら: colab upload -s g4da-<実験> ~/.kaggle/access_token /root/.kaggle/access_token"
+else
 	nohup $(RUN) python scripts/colab.py run --exp $(EXP) --evalset $(SET) --time-scale $(TIME_SCALE) \
 		--concurrency $(EVAL_CONCURRENCY) > data/colab/$(firstword $(EXP))-$(SET).log 2>&1 &
 	@echo "data/colab/$(firstword $(EXP))-$(SET).log に記録する。終わったら make validate と make regrade を行う"
+endif
 
 # make colab-run の進捗（段階、タスク数、残り時間の目安、CU）
 colab-status:
