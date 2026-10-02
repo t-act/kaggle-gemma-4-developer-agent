@@ -1,0 +1,5 @@
+origin: claude
+parent: expA001
+hypothesis: "thinking_budget を 4096 から 1024 に下げると、1 ターンの思考が短くなって 4.5 分の時間予算の中で進められる手数が増え、expA001 で 30 件中 12 件あった時間切れが減って解決数が増える"
+changes: "configs/sampling.yaml の thinking_budget を 4096 から 1024 にした（coder と analyzer の両方に効く）。max_output_tokens 8192 は expA001 のまま"
+tags: [sampling, thinking-budget, no-lora]
