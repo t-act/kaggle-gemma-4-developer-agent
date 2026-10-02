@@ -11,9 +11,11 @@ EVAL_ARGS ?=
 TIME_SCALE ?= 1.0
 CONCURRENCY ?= 1
 BACKEND ?= docker
+# 採点の画像。overlay は公開 wheel に欠けたテスト依存を足したもの（make overlay で作る）
+PROFILE ?= public
 
 .PHONY: setup wheelhouse-harness wheelhouse data data-subset model setup-gpu image new bundle eval regrade \
-	controls evalset validate dashboard test submit submissions sync-lb
+	controls evalset validate dashboard test submit submissions sync-lb overlay
 
 # Mac の開発環境。公式 wheel のうちハーネスの 3 つだけを vendor/ に置いてから uv sync する
 setup: wheelhouse-harness
@@ -48,6 +50,10 @@ setup-gpu:
 image:
 	bash scripts/build_image.sh
 
+# 公式画像に、公開 wheel に欠けていたテスト依存（evalsets/overlay_wheels.txt）を足した画像を作る
+overlay:
+	uv run --with pip python scripts/build_overlay_image.py
+
 # 既存の実験を新しい番号で複製する。例: make new FROM=exp001 ORIGIN=claude
 new:
 	@test -n "$(FROM)" -a -n "$(ORIGIN)" || { echo "例: make new FROM=exp001 ORIGIN=human|claude"; exit 1; }
@@ -71,9 +77,9 @@ regrade:
 	$(RUN) python scripts/regrade.py --exp $(EXP) --run-id $(RUN_ID) --concurrency $(CONCURRENCY)
 	$(MAKE) validate dashboard
 
-# 全タスクの gold と empty を採点し、評価セットの材料にする。例: make controls BACKEND=docker CONCURRENCY=4
+# 全タスクの gold と empty を採点し、評価セットの材料にする。例: make controls BACKEND=docker PROFILE=overlay CONCURRENCY=3
 controls:
-	$(RUN) python scripts/make_controls.py --backend $(BACKEND) --concurrency $(CONCURRENCY)
+	$(RUN) python scripts/make_controls.py --backend $(BACKEND) --profile $(PROFILE) --concurrency $(CONCURRENCY)
 
 evalset:
 	$(RUN) python scripts/make_evalset.py

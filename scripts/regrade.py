@@ -1,0 +1,99 @@
+"""Colab で作ったパッチを Mac の Docker で採点し直し、records と run の regrade に書く。
+
+Colab の subprocess 採点は依存の解決が Docker と違い、採点側と食い違うことがあるため、採否はこちらの値で決める。
+"""
+
+import argparse
+import sys
+
+from src.bundle import load_eval_config
+from src.evalsets import load_evalset
+from src.experiment import _validation_errors
+from src.grading import docker_image_id, grade, image_ref
+from src.paths import AGENT_DIR, DATA_DIR, EXPERIMENTS_DIR
+from src.results import load_records, load_results, now_iso, write_records, write_results
+from src.stack import HARNESS_VERSION, SANDBOX_PROFILES
+from src.tasks import tasks_by_id
+
+# pytest のログ。テストの中身を含み競技データの再配布に当たるため、gitignore 済みの data/ の下に置く
+LOGS_DIR = DATA_DIR / "regrade_logs"
+
+
+def evalset_profile(evalset_name):
+    """評価セットを選んだ対照の画像。sound かどうかをその画像で確かめたタスクなので、再採点も同じ画像で行う。"""
+    for name in load_evalset(evalset_name)["controls"]:
+        backend, _, profile = name.partition("-")
+        if backend == "docker" and profile in SANDBOX_PROFILES:
+            return profile
+    return "public"
+
+
+def main():
+    parser = argparse.ArgumentParser(description="run のパッチを Docker で採点し直す")
+    parser.add_argument("--exp", required=True)
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument("--concurrency", type=int, default=2)
+    parser.add_argument(
+        "--profile",
+        choices=list(SANDBOX_PROFILES),
+        help="採点の画像。既定は評価セットを作った対照（controls）の画像に合わせる",
+    )
+    args = parser.parse_args()
+
+    exp_dir = EXPERIMENTS_DIR / args.exp
+    results = load_results(exp_dir)
+    run = next((r for r in results["runs"] if r["run_id"] == args.run_id), None)
+    if run is None:
+        sys.exit(f"{args.exp} に run {args.run_id} がない")
+    if run["status"] != "done":
+        sys.exit(f"run {args.run_id} の status が {run['status']}。done の run だけを採点し直す")
+
+    records = load_records(exp_dir, args.run_id)
+    by_id = tasks_by_id()
+    # 採点側は提出物の eval_config の timeout_seconds を pytest の制限時間に使うため、同じ値で採点する
+    timeout_seconds = load_eval_config(exp_dir / AGENT_DIR)["timeout_seconds"]
+    profile = args.profile or evalset_profile(f"{run['evalset']['id']}_v{run['evalset']['version']}")
+    image = SANDBOX_PROFILES[profile]
+    image_id = docker_image_id(image)
+    # 空のパッチは採点側でも Phase 2 に回らず未解決になるため、採点せずに False とする
+    items = [(by_id[r["instance_id"]], r["patch"]) for r in records if r["patch"].strip()]
+    print(f"[regrade] {args.exp} {args.run_id}: {len(items)}/{len(records)} 件のパッチを採点する")
+    graded = grade(
+        items,
+        backend="docker",
+        concurrency=args.concurrency,
+        timeout_seconds=timeout_seconds,
+        results_dir=LOGS_DIR / f"{HARNESS_VERSION}" / args.exp / args.run_id,
+        profile=profile,
+        image_id=image_id,
+    )
+    crashed = [g["instance_id"] for g in graded if g["crashed"]]
+    if crashed:
+        sys.exit(f"採点が例外で落ちたため記録しない: {crashed}")
+    outcome = {g["instance_id"]: g["resolved"] for g in graded}
+    for r in records:
+        r["regrade_resolved"] = outcome.get(r["instance_id"], False)
+    write_records(exp_dir, args.run_id, records)
+
+    resolved = sum(r["regrade_resolved"] for r in records)
+    run["regrade"] = {
+        "backend": "docker",
+        "image": image_ref(image_id, image),
+        "resolved": resolved,
+        "n": len(records),
+        "rate": resolved / len(records),
+        "graded_at": now_iso(),
+        "mismatches": sorted(r["instance_id"] for r in records if r["regrade_resolved"] != r["resolved"]),
+    }
+    errors = _validation_errors(results, exp_dir)
+    if errors:
+        sys.exit("記録の検証に失敗したため書き込まない:\n" + "\n".join(f"  - {e}" for e in errors))
+    write_results(exp_dir, results)
+    print(
+        f"[regrade] Colab {run['score']['resolved']}/{run['score']['n']} → Docker {resolved}/{len(records)}、"
+        f"食い違い {run['regrade']['mismatches']}"
+    )
+
+
+if __name__ == "__main__":
+    main()

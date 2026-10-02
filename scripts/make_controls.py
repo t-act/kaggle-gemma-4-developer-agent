@@ -28,7 +28,7 @@ from src.grading import (
 )
 from src.paths import DATA_DIR
 from src.results import now_iso
-from src.stack import HARNESS_VERSION
+from src.stack import HARNESS_VERSION, SANDBOX_PROFILES
 from src.tasks import load_tasks
 
 # pytest のログ。テストの中身を含み競技データの再配布に当たるため、gitignore 済みの data/ の下に置く
@@ -83,6 +83,12 @@ def control_row(result, kind, setting):
 def main():
     parser = argparse.ArgumentParser(description="全タスクの gold と empty を採点し、evalsets/controls/ に追記する")
     parser.add_argument("--backend", required=True, choices=BACKENDS)
+    parser.add_argument(
+        "--profile",
+        choices=list(SANDBOX_PROFILES),
+        default="public",
+        help="採点の画像。overlay は公開 wheel に欠けたテスト依存を足したもの",
+    )
     parser.add_argument("--concurrency", type=int, default=1)
     parser.add_argument("--task-ids", nargs="+", help="採点するタスク（既定は tasks.jsonl の全件）")
     parser.add_argument(
@@ -98,7 +104,7 @@ def main():
     # macOS の subprocess は Colab（Linux）と依存の解決が違い、Colab の対照の代わりにならない
     if args.backend == "subprocess" and platform.system() != "Linux" and args.output is None:
         sys.exit("subprocess の対照は Colab（Linux）で取る。ほかの環境で試すときは --output で別のファイルに書く")
-    output = args.output or controls_path(args.backend)
+    output = args.output or controls_path(args.backend, args.profile)
 
     tasks = sorted(load_tasks(), key=lambda t: t.instance_id)
     if args.task_ids:
@@ -107,12 +113,14 @@ def main():
             sys.exit(f"tasks.jsonl にないタスク: {sorted(unknown)}")
         tasks = [t for t in tasks if t.instance_id in set(args.task_ids)]
 
-    image_id = docker_image_id() if args.backend == "docker" else None
+    image = SANDBOX_PROFILES[args.profile]
+    image_id = docker_image_id(image) if args.backend == "docker" else None
     # subprocess はホストの Python で pytest を走らせるため、画像の代わりに Python の版を残す
     setting = {
-        "image": image_ref(image_id) if image_id else None,
+        "image": image_ref(image_id, image) if image_id else None,
         "python": None if image_id else platform.python_version(),
         "timeout_seconds": args.timeout_seconds,
+        "profile": args.profile,
     }
     recorded = load_controls(output)
     check_recorded(recorded, setting)
@@ -147,7 +155,8 @@ def main():
             backend=args.backend,
             concurrency=args.concurrency,
             timeout_seconds=args.timeout_seconds,
-            results_dir=LOGS_DIR / f"{args.backend}-{HARNESS_VERSION}" / kind,
+            results_dir=LOGS_DIR / f"{args.backend}-{args.profile}-{HARNESS_VERSION}" / kind,
+            profile=args.profile,
             image_id=image_id,
             on_result=record,
         )

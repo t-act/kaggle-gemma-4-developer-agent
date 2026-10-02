@@ -19,7 +19,7 @@ from swegemma.sandbox import ContainerConfig, ContainerManager, SubprocessManage
 from swegemma.warnings import _suppress_warnings
 
 from src.paths import CONTROLS_DIR, SNAPSHOTS_DIR, TASKS_PATH, TEST_WHEELS_DIR
-from src.stack import HARNESS_VERSION, SANDBOX_IMAGE
+from src.stack import HARNESS_VERSION, SANDBOX_IMAGE, SANDBOX_PROFILES
 
 BACKENDS = ("docker", "subprocess")
 CONTROL_KINDS = ("gold", "empty")
@@ -39,13 +39,14 @@ def docker_image_id(image=SANDBOX_IMAGE):
         raise RuntimeError(f"サンドボックス画像 {image} がない。make image で作る") from None
 
 
-def image_ref(image_id):
+def image_ref(image_id, image=SANDBOX_IMAGE):
     """記録に残す画像の識別子。タグは作り直すと別の中身を指すため、ID を添える。"""
-    return f"{SANDBOX_IMAGE}@{image_id}"
+    return f"{image}@{image_id}"
 
 
-def controls_path(backend, controls_dir=CONTROLS_DIR):
-    return Path(controls_dir) / f"{backend}-{HARNESS_VERSION}.jsonl"
+def controls_path(backend, profile, controls_dir=CONTROLS_DIR):
+    """profile は src/stack.py の SANDBOX_PROFILES の鍵。subprocess では画像を使わないが、名前の形を揃える。"""
+    return Path(controls_dir) / f"{backend}-{profile}-{HARNESS_VERSION}.jsonl"
 
 
 def load_controls(path):
@@ -159,7 +160,7 @@ async def _grade_all(items, backend, concurrency, timeout_seconds, results_dir, 
         sandbox.cleanup_all()
 
 
-def grade(items, backend, concurrency, timeout_seconds, results_dir, image_id=None, on_result=None):
+def grade(items, backend, concurrency, timeout_seconds, results_dir, profile="public", image_id=None, on_result=None):
     """(Task, パッチ) の組を採点し、入力と同じ順に結果の dict を返す。
 
     timeout_seconds は採点時の pytest の制限時間になる。採点側は提出物の eval_config の timeout_seconds を
@@ -180,7 +181,7 @@ def grade(items, backend, concurrency, timeout_seconds, results_dir, image_id=No
     if missing:
         raise FileNotFoundError(f"snapshot がない: {missing}。make data（Colab では make data-subset）で展開する")
     if backend == "docker" and image_id is None:
-        image_id = docker_image_id()
+        image_id = docker_image_id(SANDBOX_PROFILES[profile])
     results_dir = Path(results_dir)
     results_dir.mkdir(parents=True, exist_ok=True)
     _suppress_warnings()

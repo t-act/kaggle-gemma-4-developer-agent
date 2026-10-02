@@ -19,6 +19,8 @@ SNAPSHOTS_DIR = DATA_DIR / "snapshots"
 GRAPHS_DIR = DATA_DIR / "graphs"
 EMBEDDINGS_DIR = DATA_DIR / "embeddings"
 TEST_WHEELS_DIR = DATA_DIR / "wheels"
+# 公開 wheel に欠けていたテスト依存。公式画像に足して overlay 画像を作る（scripts/build_overlay_image.py）
+OVERLAY_REQUIREMENTS = EVALSETS_DIR / "overlay_wheels.txt"
 DOCKER_DIR = DATA_DIR / "docker"
 SANDBOX_SETUP = DATA_DIR / "sandbox" / "setup.py"
 
