@@ -10,7 +10,9 @@ PLATFORMS = ["colab", "kaggle", "mac", "linux"]
 
 
 def main():
-    parser = argparse.ArgumentParser(description="GPU 環境で評価セットを回し、results.json と records/ に run を記録する")
+    parser = argparse.ArgumentParser(
+        description="GPU 環境で評価セットを回し、results.json と records/ に run を記録する"
+    )
     parser.add_argument("--exp", required=True)
     parser.add_argument("--evalset", required=True, help="例: dev30_v1")
     parser.add_argument("--platform", choices=PLATFORMS, default=None, help="既定は実行環境から判定する")

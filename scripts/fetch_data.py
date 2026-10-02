@@ -50,7 +50,9 @@ def main():
     parser = argparse.ArgumentParser(description="評価セットに要る競技データを data/ に展開する")
     parser.add_argument("--evalset", required=True, help="例: smoke3_v1")
     parser.add_argument("--zip", type=Path, help="取得済みの競技データの zip。既定は data/<competition>.zip")
-    parser.add_argument("--delete-zip", action="store_true", help="展開後に zip を消す（同じセッションで別の評価セットを使うなら残す）")
+    parser.add_argument(
+        "--delete-zip", action="store_true", help="展開後に zip を消す（同じセッションで別の評価セットを使うなら残す）"
+    )
     args = parser.parse_args()
 
     DATA_DIR.mkdir(exist_ok=True)

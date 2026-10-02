@@ -309,7 +309,9 @@ def run_eval(
             decode_tok_s = round((tokens_after - tokens_before) / elapsed, 1)
         got = {r.instance_id: r for r in result.task_results}
         records = [
-            to_record(got[iid], by_id[iid]) if iid in got else missing_record(by_id[iid], "Evaluator が結果を返さなかった")
+            to_record(got[iid], by_id[iid])
+            if iid in got
+            else missing_record(by_id[iid], "Evaluator が結果を返さなかった")
             for iid in run.instance_ids
         ]
         run.finish(records, summarize_usage(records, decode_tok_s))

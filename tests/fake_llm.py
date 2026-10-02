@@ -19,7 +19,11 @@ def reply_for(messages):
     step = sum(1 for m in messages if m.get("role") == "tool")
     if step < len(SCRIPT):
         name, arguments = SCRIPT[step]
-        call = {"id": f"call_{step}", "type": "function", "function": {"name": name, "arguments": json.dumps(arguments)}}
+        call = {
+            "id": f"call_{step}",
+            "type": "function",
+            "function": {"name": name, "arguments": json.dumps(arguments)},
+        }
         return {"role": "assistant", "content": None, "tool_calls": [call]}, "tool_calls"
     return {"role": "assistant", "content": FINAL_TEXT}, "stop"
 
