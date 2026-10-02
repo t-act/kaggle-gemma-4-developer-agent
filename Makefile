@@ -86,13 +86,14 @@ colab-eval:
 	$(MAKE) validate
 
 # 確保から停止までを、Claude Code や端末が落ちても止まらないよう切り離して回す。ログは data/colab/<EXP>-<SET>.log。
+# EXP に複数の実験を空白区切りで渡すと、セットアップ 1 回で続けて評価する。例: make colab-run EXP="expA001 expA002" SET=dev30_v1
 # トークンの送付を待つ間に、人が colab upload -s g4da ~/.kaggle/access_token /root/.kaggle/access_token を実行する
 colab-run:
 	@test -n "$(EXP)" || { echo "例: make colab-run EXP=exp001 SET=dev30_v1"; exit 1; }
 	@mkdir -p data/colab
 	nohup $(RUN) python scripts/colab.py run --exp $(EXP) --evalset $(SET) --time-scale $(TIME_SCALE) \
-		> data/colab/$(EXP)-$(SET).log 2>&1 &
-	@echo "data/colab/$(EXP)-$(SET).log に記録する。終わったら make validate と make regrade を行う"
+		--concurrency $(CONCURRENCY) > data/colab/$(firstword $(EXP))-$(SET).log 2>&1 &
+	@echo "data/colab/$(firstword $(EXP))-$(SET).log に記録する。終わったら make validate と make regrade を行う"
 
 # つないでいるだけで CU を消費するため、評価が終わったら止める
 colab-down:

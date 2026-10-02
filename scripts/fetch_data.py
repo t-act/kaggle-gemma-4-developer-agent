@@ -1,12 +1,14 @@
 """評価セットに要る競技データを data/ に揃える。
 
-足りないものがあれば、競技データ全体の zip（約 22GB）を 1 回の API 呼び出しで取得し、要るものだけを展開する。
-ファイルごとに取得しないのは、wheels/ だけで 124 個あり、Kaggle API のレート制限（429）に当たるため。
+既定はファイルごとの取得で、評価セットの snapshots・graphs・embeddings と、採点に要る共通のファイルだけを取る
+（dev30 で約 4GB）。全体の zip（約 22GB）を取ると、Colab では取得と展開だけで 10〜20 分かかるため。
+Kaggle API のレート制限（429）に当たったときは待って取り直す。--mode zip で全体の zip からの展開に戻せる。
 """
 
 import argparse
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -41,6 +43,62 @@ def missing(members, dest):
     ]
 
 
+# ファイルごとの取得で共通に要るもの。subprocess のサンドボックスは wheels/ から作業ディレクトリのパッケージを入れる
+PER_FILE_COMMON = ["tasks.jsonl", "sandbox/setup.py"]
+PER_FILE_COMMON_DIRS = ["wheels/"]
+RETRY_WAITS = [10, 30, 60, 120]
+
+
+def with_retry(fn, *args):
+    for wait in [*RETRY_WAITS, None]:
+        try:
+            return fn(*args)
+        except Exception as e:
+            if wait is None or "429" not in str(e):
+                raise
+            print(f"レート制限のため {wait} 秒待つ", flush=True)
+            time.sleep(wait)
+
+
+def list_files(api):
+    names, token = [], None
+    while True:
+        res = with_retry(lambda t: api.competition_list_files(COMPETITION, page_token=t, page_size=200), token)
+        names += [f.name for f in res.files]
+        token = res.next_page_token
+        if not token:
+            return names
+
+
+def download_files(names, dest):
+    from kaggle.api.kaggle_api_extended import KaggleApi
+
+    api = KaggleApi()
+    api.authenticate()
+    todo = [n for n in names if not (Path(dest) / n).exists()]
+    for i, name in enumerate(todo, 1):
+        target = (Path(dest) / name).parent
+        target.mkdir(parents=True, exist_ok=True)
+        with_retry(lambda n, t: api.competition_download_file(COMPETITION, n, path=str(t), quiet=True), name, target)
+        print(f"[{i}/{len(todo)}] {name}", flush=True)
+    return api
+
+
+def fetch_per_file(evalset, dest):
+    from kaggle.api.kaggle_api_extended import KaggleApi
+
+    api = KaggleApi()
+    api.authenticate()
+    all_names = list_files(api)
+    common = PER_FILE_COMMON + [n for n in all_names if any(n.startswith(d) for d in PER_FILE_COMMON_DIRS)]
+    download_files(common, dest)
+    from src.tasks import required_data_files
+
+    members = required_data_files(load_evalset(evalset)["instance_ids"])
+    download_files(members, dest)
+    return members
+
+
 def download_zip(dest):
     subprocess.run(["kaggle", "competitions", "download", "-c", COMPETITION, "-p", str(dest)], check=True)
     return Path(dest) / f"{COMPETITION}.zip"
@@ -53,9 +111,19 @@ def main():
     parser.add_argument(
         "--delete-zip", action="store_true", help="展開後に zip を消す（同じセッションで別の評価セットを使うなら残す）"
     )
+    parser.add_argument(
+        "--mode", choices=["files", "zip"], default="files", help="ファイルごとに取るか、全体の zip から展開するか"
+    )
     args = parser.parse_args()
 
     DATA_DIR.mkdir(exist_ok=True)
+    if args.mode == "files":
+        members = fetch_per_file(args.evalset, DATA_DIR)
+        still = missing(members, DATA_DIR)
+        if still:
+            sys.exit(f"取得しても足りない: {still[:5]}")
+        print(f"{args.evalset} に要る競技データは揃っている（{len(members)} 個）")
+        return
     zip_path = args.zip or DATA_DIR / f"{COMPETITION}.zip"
     # tasks.jsonl がないと評価セットのタスクの base_commit を引けないため、まず共通部分を揃える
     if missing(COMMON_MEMBERS, DATA_DIR) and not zip_path.exists():

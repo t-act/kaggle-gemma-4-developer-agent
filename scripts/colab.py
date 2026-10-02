@@ -167,7 +167,10 @@ def fetch(exp, session):
 
 def evaluate(args):
     push(args)
-    flags = f"--exp {shlex.quote(args.exp)} --evalset {shlex.quote(args.evalset)} --time-scale {args.time_scale}"
+    flags = (
+        f"--exp {shlex.quote(args.exp)} --evalset {shlex.quote(args.evalset)} --time-scale {args.time_scale}"
+        f" --concurrency {args.concurrency}"
+    )
     if args.kv_cache_dtype:
         flags += f" --kv-cache-dtype {shlex.quote(args.kv_cache_dtype)}"
     # 手元の results.json を VM に揃えてから回す。VM 側だけに古い run が残っていると run_id が食い違うため
@@ -189,11 +192,21 @@ def down(args):
 
 
 def run(args):
-    """確保から停止までを 1 回で行う。途中で何が起きても最後に止める。G4 は待っているだけで約 9 CU/時を使うため。"""
+    """確保から停止までを 1 回で行う。途中で何が起きても最後に止める。G4 は待っているだけで約 9 CU/時を使うため。
+
+    --exp を複数渡すと、セットアップ 1 回で続けて評価する。セットアップ（依存、データ、モデル、vLLM の起動）の時間を実験ごとに払わないため。
+    """
+    exps = args.exp
     try:
         up(args)
         setup(args)
-        evaluate(args)
+        for exp in exps:
+            args.exp = exp
+            try:
+                evaluate(args)
+            # 1 つの実験の失敗で残りの実験と停止を止めないよう、記録して次へ進む
+            except (SystemExit, Exception) as e:  # noqa: BLE001
+                print(f"{exp} の評価が失敗した: {e}", flush=True)
     finally:
         down(args)
 
@@ -213,10 +226,12 @@ def main():
     p.add_argument("--time-scale", type=float, default=1.0)
     p.add_argument("--kv-cache-dtype")
     p.add_argument("--timeout-minutes", type=int, default=240)
+    p.add_argument("--concurrency", type=int, default=1)
     sub.add_parser("down")
     p = sub.add_parser("run", help="up、setup、eval を続けて行い、最後に必ず down する")
     p.add_argument("--gpu", choices=GPU_PREFERENCE)
-    p.add_argument("--exp", required=True)
+    p.add_argument("--exp", required=True, nargs="+", help="複数渡すとセットアップ 1 回で続けて評価する")
+    p.add_argument("--concurrency", type=int, default=1)
     p.add_argument("--evalset", required=True)
     p.add_argument("--time-scale", type=float, default=1.0)
     p.add_argument("--kv-cache-dtype")
