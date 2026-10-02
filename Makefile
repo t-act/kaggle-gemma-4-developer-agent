@@ -17,7 +17,7 @@ BACKEND ?= docker
 PROFILE ?= public
 
 .PHONY: setup wheelhouse-harness wheelhouse data data-subset model setup-gpu image new bundle eval regrade \
-	controls evalset validate dashboard test submit submissions sync-lb overlay colab-up colab-setup colab-eval colab-down colab-run
+	controls evalset validate dashboard test submit submissions sync-lb overlay colab-up colab-setup colab-eval colab-down colab-run colab-status
 
 # Mac の開発環境。公式 wheel のうちハーネスの 3 つだけを vendor/ に置いてから uv sync する
 setup: wheelhouse-harness
@@ -96,6 +96,10 @@ colab-run:
 	nohup $(RUN) python scripts/colab.py run --exp $(EXP) --evalset $(SET) --time-scale $(TIME_SCALE) \
 		--concurrency $(EVAL_CONCURRENCY) > data/colab/$(firstword $(EXP))-$(SET).log 2>&1 &
 	@echo "data/colab/$(firstword $(EXP))-$(SET).log に記録する。終わったら make validate と make regrade を行う"
+
+# make colab-run の進捗（段階、タスク数、残り時間の目安、CU）
+colab-status:
+	@$(RUN) python scripts/colab.py status
 
 # つないでいるだけで CU を消費するため、評価が終わったら止める
 colab-down:

@@ -4,6 +4,8 @@
   setup  依存の導入、評価セットの競技データ、モデルの取得（VM 上でバックグラウンド実行し、終わるまで待つ）
   eval   評価を回し、results.json と records/ を手元に持ち帰る
   down   ランタイムを止める（つないでいるだけで CU を消費するため）
+  run    up、setup、eval を続けて行い、最後に必ず down する。進捗を data/colab/status.json に書き、終わると通知する
+  status run の進捗（段階、タスク数、残り時間の目安、CU）を表示する
 
 Kaggle のトークンは、setup がトークンを待っている間に人が
 `colab upload -s <session> ~/.kaggle/access_token /root/.kaggle/access_token` で送る。
@@ -20,7 +22,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from src.paths import EXPERIMENTS_DIR, PROJECT_ROOT, RECORDS_DIR, RESULTS_FILE
+from src.evalsets import load_evalset
+from src.paths import DATA_DIR, EXPERIMENTS_DIR, PROJECT_ROOT, RECORDS_DIR, RESULTS_FILE
 
 SESSION = "g4da"
 REMOTE_REPO = "/content/g4da"
@@ -29,6 +32,34 @@ TOKEN_PATH = "/root/.kaggle/access_token"
 # 32k の文脈を bf16 の KV キャッシュで収めるには 80GB 級が要る。H100 は Pay As You Go では使えなかった
 GPU_PREFERENCE = ["G4", "H100", "A100"]
 POLL_SECONDS = 30
+STATUS_PATH = DATA_DIR / "colab" / "status.json"
+
+
+def write_status(**updates):
+    """run の進捗を手元のファイルに残す。make colab-status は VM に問い合わせずにこれを読む。"""
+    STATUS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    status = json.loads(STATUS_PATH.read_text()) if STATUS_PATH.exists() else {}
+    status.update(updates, updated_at=time.time())
+    STATUS_PATH.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n")
+    return status
+
+
+def cu_balance():
+    out = colab("usage", check=False).stdout
+    for line in out.splitlines():
+        if line.startswith("Current balance:"):
+            return float(line.split()[2])
+    return None
+
+
+def notify(title, message):
+    """macOS の通知センターに出す。終わりを人が Claude Code に聞かなくても分かるように。"""
+    script = f"display notification {json.dumps(message)} with title {json.dumps(title)}"
+    subprocess.run(["osascript", "-e", script], check=False, capture_output=True)
+
+
+def minutes(seconds):
+    return f"{seconds / 60:.0f} 分"
 
 
 # colab コマンド 1 回の制限時間と再試行の回数。WebSocket が切れたまま戻らず、評価の後の回収で止まったことがあるため
@@ -76,7 +107,8 @@ def start_background(cmd, log, session):
     remote_python(code, session)
 
 
-def wait_log(log, session, timeout_minutes):
+def wait_log(log, session, timeout_minutes, progress=None):
+    """log の末尾に DONE が出るまで待つ。progress を渡すと、待つ間に定期的に呼んで進捗を書く。"""
     started = time.monotonic()
     tail = f"import re\nt = open({log!r}, errors='replace').read().replace('\\r', '\\n')\nm = re.search(r'^DONE (\\d+)$', t, re.M)\nprint('STATUS', m.group(1) if m else 'RUNNING')\nprint('\\n'.join(t.splitlines()[-8:]))\n"
     while True:
@@ -88,7 +120,37 @@ def wait_log(log, session, timeout_minutes):
         if time.monotonic() - started > timeout_minutes * 60:
             print(out)
             raise TimeoutError(f"{timeout_minutes} 分たっても {log} が終わらない")
+        if progress is not None:
+            progress(out, time.monotonic() - started)
         time.sleep(POLL_SECONDS)
+
+
+def setup_progress(out, elapsed):
+    last = next((line.strip() for line in reversed(out.splitlines()) if line.strip()), "")
+    line = f"セットアップ中（{minutes(elapsed)}）: {last[:100]}"
+    write_status(phase="setup", progress=line)
+    print(f"[progress] {line}", flush=True)
+
+
+def eval_progress(exp, total, session):
+    count_code = (
+        "import glob, os\n"
+        f"files = glob.glob({REMOTE_REPO!r} + '/experiments/{exp}/runs/*/task_results.jsonl')\n"
+        "latest = max(files, key=os.path.getmtime) if files else None\n"
+        "print('COUNT', sum(1 for _ in open(latest)) if latest else 0)\n"
+    )
+
+    def progress(_, elapsed):
+        out = remote_python(count_code, session)
+        done = int(out.split("COUNT ", 1)[1].split()[0]) if "COUNT " in out else 0
+        eta = f"、残り約 {minutes(elapsed / done * (total - done))}" if done else ""
+        line = f"[{exp}] 評価中 {done}/{total}、経過 {minutes(elapsed)}{eta}"
+        status = write_status(phase="eval", current=exp, progress=line)
+        status["exps"][exp] = f"評価中 {done}/{total}"
+        write_status(exps=status["exps"])
+        print(f"[progress] {line}", flush=True)
+
+    return progress
 
 
 def bundle_repo():
@@ -145,7 +207,7 @@ def setup(args):
         " && (test -s models/MODEL_PATH || uv run --no-sync python scripts/fetch_model.py)"
     )
     start_background(cmd, "/content/setup.log", args.session)
-    if wait_log("/content/setup.log", args.session, timeout_minutes=60) != 0:
+    if wait_log("/content/setup.log", args.session, timeout_minutes=60, progress=setup_progress) != 0:
         sys.exit("セットアップが失敗した")
 
 
@@ -180,7 +242,9 @@ def evaluate(args):
     start_background(
         f"cd {REMOTE_REPO} && uv run --no-sync python scripts/eval.py {flags}", "/content/eval.log", args.session
     )
-    code = wait_log("/content/eval.log", args.session, timeout_minutes=args.timeout_minutes)
+    total = len(load_evalset(args.evalset)["instance_ids"])
+    progress = eval_progress(args.exp, total, args.session)
+    code = wait_log("/content/eval.log", args.session, timeout_minutes=args.timeout_minutes, progress=progress)
     fetch(args.exp, args.session)
     if code != 0:
         sys.exit(f"評価が終了コード {code} で終わった")
@@ -197,18 +261,53 @@ def run(args):
     --exp を複数渡すと、セットアップ 1 回で続けて評価する。セットアップ（依存、データ、モデル、vLLM の起動）の時間を実験ごとに払わないため。
     """
     exps = args.exp
+    STATUS_PATH.unlink(missing_ok=True)
+    write_status(
+        started_at=time.time(),
+        phase="up",
+        evalset=args.evalset,
+        exps=dict.fromkeys(exps, "待機"),
+        balance_start=cu_balance(),
+    )
+    results = {}
     try:
         up(args)
+        write_status(phase="token", progress="Kaggle のトークンを待っている")
+        notify("Colab", "G4 を確保した。Kaggle のトークンを送る")
         setup(args)
         for exp in exps:
             args.exp = exp
             try:
                 evaluate(args)
+                run_record = json.loads((EXPERIMENTS_DIR / exp / RESULTS_FILE).read_text())["runs"][-1]
+                score = run_record["score"]
+                results[exp] = f"完了 Colab {score['resolved']}/{score['n']}（要 regrade）" if score else "失敗"
             # 1 つの実験の失敗で残りの実験と停止を止めないよう、記録して次へ進む
             except (SystemExit, Exception) as e:  # noqa: BLE001
+                results[exp] = f"失敗: {e}"
                 print(f"{exp} の評価が失敗した: {e}", flush=True)
+            status = write_status()
+            write_status(exps={**status["exps"], exp: results[exp]})
     finally:
         down(args)
+        status = write_status(phase="stopped", progress="G4 を止めた", balance_end=cu_balance())
+        summary = "、".join(f"{e}: {results.get(e, '未実行')}" for e in exps)
+        notify("Colab の評価が終わった", summary)
+
+
+def status_cmd(args):
+    if not STATUS_PATH.exists():
+        sys.exit("run の記録がない")
+    s = json.loads(STATUS_PATH.read_text())
+    elapsed = time.time() - s["started_at"]
+    print(f"段階: {s['phase']}  開始から {minutes(elapsed)}  評価セット {s['evalset']}")
+    print(f"  {s.get('progress', '')}")
+    for exp, state in s["exps"].items():
+        print(f"  {exp}: {state}")
+    end = s.get("balance_end") or cu_balance()
+    if s.get("balance_start") is not None and end is not None:
+        print(f"CU: 消費 {s['balance_start'] - end:.1f}、残高 {end:.1f}")
+    print(f"最終更新 {minutes(time.time() - s['updated_at'])}前")
 
 
 def main():
@@ -236,8 +335,11 @@ def main():
     p.add_argument("--time-scale", type=float, default=1.0)
     p.add_argument("--kv-cache-dtype")
     p.add_argument("--timeout-minutes", type=int, default=240)
+    sub.add_parser("status")
     args = parser.parse_args()
-    {"up": up, "push": push, "setup": setup, "eval": evaluate, "down": down, "run": run}[args.command](args)
+    {"up": up, "push": push, "setup": setup, "eval": evaluate, "down": down, "run": run, "status": status_cmd}[
+        args.command
+    ](args)
 
 
 if __name__ == "__main__":
