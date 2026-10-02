@@ -4,7 +4,10 @@ HARNESS_WHEELS := swegemma-0.2.7-py3-none-any.whl adk_submission-0.2.12-py3-none
 # GPU 環境では vLLM を lock の外で入れるため、uv run が環境を lock に合わせ直して消さないよう --no-sync で呼ぶ
 RUN ?= uv run
 SET ?= smoke3_v1
-PLATFORM ?= mac
+# 空なら実行環境から判定する（colab、kaggle、mac、linux）
+PLATFORM ?=
+# scripts/eval.py に渡す追加の引数。例: EVAL_ARGS="--kv-cache-dtype fp8"
+EVAL_ARGS ?=
 TIME_SCALE ?= 1.0
 CONCURRENCY ?= 1
 BACKEND ?= docker
@@ -55,11 +58,11 @@ bundle:
 	@test -n "$(EXP)" || { echo "例: make bundle EXP=exp001"; exit 1; }
 	$(RUN) python scripts/bundle.py --exp $(EXP)
 
-# GPU 環境で評価セットを回し、results.json と records/ を更新する。例: make eval EXP=exp001 SET=dev30_v1 PLATFORM=colab
+# GPU 環境で評価セットを回し、results.json と records/ を更新する。例: make eval EXP=exp001 SET=dev30_v1
 eval:
-	@test -n "$(EXP)" || { echo "例: make eval EXP=exp001 SET=dev30_v1 PLATFORM=colab"; exit 1; }
-	$(RUN) python scripts/eval.py --exp $(EXP) --evalset $(SET) --platform $(PLATFORM) \
-		--time-scale $(TIME_SCALE) --concurrency $(CONCURRENCY)
+	@test -n "$(EXP)" || { echo "例: make eval EXP=exp001 SET=dev30_v1"; exit 1; }
+	$(RUN) python scripts/eval.py --exp $(EXP) --evalset $(SET) $(if $(PLATFORM),--platform $(PLATFORM)) \
+		--time-scale $(TIME_SCALE) --concurrency $(CONCURRENCY) $(EVAL_ARGS)
 	$(MAKE) validate
 
 # Colab で作ったパッチを Mac の Docker で採点し直す。例: make regrade EXP=exp001 RUN_ID=dev30_v1-colab-r1
