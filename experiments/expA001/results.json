@@ -1,0 +1,133 @@
+{
+  "exp_id": "expA001",
+  "origin": "claude",
+  "parent": "exp001",
+  "created_at": "2026-10-02T08:38:54+00:00",
+  "hypothesis": "max_output_tokens を 16384 から 8192 に下げると、会話が 16k tokens を超えても vLLM に要求を拒否されなくなり（prompt + max_tokens ≤ 32768）、exp001 で 30 件中 10 件あった文脈長超過で空パッチになる失敗が減って、解決数が増える",
+  "changes": "configs/sampling.yaml の max_output_tokens を 16384 から 8192 にした（coder と analyzer の両方に効く）。thinking_budget 4096 はそのまま",
+  "tags": [
+    "sampling",
+    "max-output-tokens",
+    "no-lora"
+  ],
+  "agent": {
+    "bundle_sha256": "cb937145818bcc0e9990ca54d4f7c63910ddb68c38e7e9e6863261a4377c2994",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 4096,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 2,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/analyzer.md",
+      "prompts/system.md",
+      "sub_agents/code_analyzer.yaml"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-02T08:38:54+00:00",
+      "finished_at": "2026-10-02T10:18:55+00:00",
+      "wall_time_sec": 6000.7,
+      "git_hash": "580e702",
+      "bundle_sha256": "cb937145818bcc0e9990ca54d4f7c63910ddb68c38e7e9e6863261a4377c2994",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 1,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/root/.cache/kagglehub/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 124.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 757,
+        "llm_calls": 813,
+        "total_tokens": 0,
+        "agent_seconds_mean": 195.8,
+        "decode_tok_s": 50.5
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 6,
+        "n": 30,
+        "rate": 0.2,
+        "graded_at": "2026-10-02T19:26:41+09:00",
+        "mismatches": [
+          "fastapi_15589",
+          "rich_3006",
+          "rich_3521",
+          "rich_3882",
+          "rich_3894",
+          "rich_3905"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（G4、1 回）で Docker 再採点 6/30（20.0%）、exp001 の 4/30 から +2（2 勝 0 敗、p=0.50）。文脈長超過は 9 件から 1 件に減ったが、そのぶん 4.5 分の時間切れが 5 件から 12 件に増えた。新たに解けたのは fastapi_15589 と rich_3521。方向は仮説どおりだが、2 件の差はノイズと区別できない。採否は人間が判断する"
+}

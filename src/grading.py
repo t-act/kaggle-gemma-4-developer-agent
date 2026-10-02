@@ -33,10 +33,12 @@ _MISSING_FIXTURE = re.compile(r"fixture '(\w+)' (?:not found|detected)")
 
 
 def docker_image_id(image=SANDBOX_IMAGE):
-    try:
-        return docker.from_env().images.get(image).id
-    except docker.errors.ImageNotFound:
-        raise RuntimeError(f"サンドボックス画像 {image} がない。make image で作る") from None
+    # images.get(名前) ではなく一覧から探す。Docker Desktop の containerd の画像ストアは、名前での問い合わせを
+    # Mac 本体の arm64 で解決するため、linux/amd64 で作った画像に 404 を返すことがある
+    found = docker.from_env().images.list(name=image)
+    if not found:
+        raise RuntimeError(f"サンドボックス画像 {image} がない。make image（overlay は make overlay）で作る")
+    return found[0].id
 
 
 def image_ref(image_id, image=SANDBOX_IMAGE):
