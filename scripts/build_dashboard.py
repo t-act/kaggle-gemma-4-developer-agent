@@ -1,0 +1,73 @@
+import argparse
+import json
+import sys
+from datetime import datetime
+from pathlib import Path
+
+from src.bundle import bundle_sha256
+from src.metric import paired_comparison, scheme_summaries
+from src.paths import COMPETITION, DASHBOARD_PATH, EXPERIMENTS_DIR
+from src.results import load_all
+
+TEMPLATE = Path(__file__).with_name("dashboard_template.html")
+PLACEHOLDER = "__PAYLOAD__"
+
+
+def experiment_rows(report):
+    rows = []
+    for path, results, _, _ in report:
+        exp_dir = path.parent
+        rows.append(
+            {
+                "exp_id": results["exp_id"],
+                "origin": results["origin"],
+                "parent": results["parent"],
+                "created_at": results["created_at"],
+                "hypothesis": results["hypothesis"],
+                "changes": results["changes"],
+                "conclusion": results["conclusion"],
+                "tags": results["tags"],
+                "lb": results["lb"],
+                "eval_config": results["agent"]["eval_config"],
+                "schemes": scheme_summaries(exp_dir, results),
+                "failed_runs": [r["run_id"] for r in results["runs"] if r["status"] == "failed"],
+            }
+        )
+    by_id = {r["exp_id"]: r for r in rows}
+    # 親と同じ評価条件（run_scheme）で回した run があるときだけ比べる。条件が違うと差が施策の効果を表さないため
+    for row in rows:
+        parent = by_id.get(row["parent"])
+        row["vs_parent"] = {
+            scheme: paired_comparison(s["per_instance"], parent["schemes"][scheme]["per_instance"])
+            for scheme, s in row["schemes"].items()
+            if parent is not None and scheme in parent["schemes"]
+        }
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description="experiments/*/results.json を集約して静的 HTML を生成する")
+    parser.add_argument("--experiments-dir", type=Path, default=EXPERIMENTS_DIR)
+    parser.add_argument("--output", type=Path, default=DASHBOARD_PATH)
+    args = parser.parse_args()
+
+    report = load_all(args.experiments_dir, bundle_sha256_fn=bundle_sha256)
+    # 不正な results.json を混ぜて描くと誤った比較を招くため、1 件でもエラーがあれば生成しない
+    invalid = [path.parent.name for path, _, errors, _ in report if errors]
+    if invalid:
+        sys.exit(f"検証エラーのある実験: {', '.join(invalid)}。make validate で詳細を確認する")
+
+    payload = {
+        "competition": COMPETITION,
+        "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "experiments": experiment_rows(report),
+    }
+    # </script> を含む文字列で埋め込み先のタグが閉じないよう、</ をエスケープする
+    data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(TEMPLATE.read_text().replace(PLACEHOLDER, data))
+    print(f"{args.output} を生成した（{len(report)} 件）")
+
+
+if __name__ == "__main__":
+    main()

@@ -15,7 +15,7 @@ BACKEND ?= docker
 PROFILE ?= public
 
 .PHONY: setup wheelhouse-harness wheelhouse data data-subset model setup-gpu image new bundle eval regrade \
-	controls evalset validate dashboard test submit submissions sync-lb overlay
+	controls evalset validate dashboard test submit submissions sync-lb overlay colab-up colab-setup colab-eval colab-down
 
 # Mac の開発環境。公式 wheel のうちハーネスの 3 つだけを vendor/ に置いてから uv sync する
 setup: wheelhouse-harness
@@ -70,6 +70,24 @@ eval:
 	$(RUN) python scripts/eval.py --exp $(EXP) --evalset $(SET) $(if $(PLATFORM),--platform $(PLATFORM)) \
 		--time-scale $(TIME_SCALE) --concurrency $(CONCURRENCY) $(EVAL_ARGS)
 	$(MAKE) validate
+
+# Mac から Colab CLI で GPU ランタイムを動かす。up の後、Kaggle のトークンは人が送る:
+#   colab upload -s g4da ~/.kaggle/access_token /root/.kaggle/access_token
+colab-up:
+	$(RUN) python scripts/colab.py up
+
+colab-setup:
+	$(RUN) python scripts/colab.py setup --evalset $(SET)
+
+# 評価して results.json と records/ を持ち帰る。例: make colab-eval EXP=exp001 SET=dev30_v1
+colab-eval:
+	@test -n "$(EXP)" || { echo "例: make colab-eval EXP=exp001 SET=dev30_v1"; exit 1; }
+	$(RUN) python scripts/colab.py eval --exp $(EXP) --evalset $(SET) --time-scale $(TIME_SCALE)
+	$(MAKE) validate
+
+# つないでいるだけで CU を消費するため、評価が終わったら止める
+colab-down:
+	$(RUN) python scripts/colab.py down
 
 # Colab で作ったパッチを Mac の Docker で採点し直す。例: make regrade EXP=exp001 RUN_ID=dev30_v1-colab-r1
 regrade:

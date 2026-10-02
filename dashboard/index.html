@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exp Dashboard</title>
+<style>
+:root {
+  color-scheme: light;
+  --primary: #cc785c;
+  --ink: #141413;
+  --body: #3d3d3a;
+  --body-strong: #252523;
+  --muted: #6c6a64;
+  --muted-soft: #8e8b82;
+  --canvas: #faf9f5;
+  --surface-soft: #f5f0e8;
+  --surface-card: #efe9de;
+  --hairline: #e6dfd8;
+  /* 系列色は dataviz 既定パレットの slot 1/2。canvas 上で CVD 分離を検証済み */
+  --series-human: #2a78d6;
+  --series-claude: #eb6834;
+  --status-good: #0ca30c;
+  --status-critical: #d03b3b;
+  --cell-on: 42, 120, 214;
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-pill: 9999px;
+  --s-xs: 8px; --s-sm: 12px; --s-md: 16px; --s-lg: 24px; --s-xl: 32px; --s-xxl: 48px;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --primary: #d88c6e;
+    --ink: #f5f2ea;
+    --body: #cfccc2;
+    --body-strong: #e6e2d8;
+    --muted: #9a968c;
+    --muted-soft: #78756c;
+    --canvas: #1a1917;
+    --surface-soft: #221f1b;
+    --surface-card: #27241f;
+    --hairline: #35322c;
+    --series-human: #3987e5;
+    --series-claude: #d95926;
+    --cell-on: 57, 135, 229;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--body); font: 400 15px/1.55 var(--font-sans); }
+main { max-width: 1200px; margin: 0 auto; padding: var(--s-xxl) var(--s-md); }
+/* 欧文セリフ体を混ぜると和文が明朝体にフォールバックするため、見出しも本文と同じゴシックにする */
+h1, h2 { font-family: var(--font-sans); font-weight: 600; color: var(--ink); margin: 0; }
+h1 { font-size: 30px; line-height: 1.2; }
+h2 { font-size: 20px; margin-bottom: var(--s-sm); }
+.caption { color: var(--muted); font-size: 13px; }
+.mono { font-family: var(--font-mono); }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.dim { color: var(--muted-soft); }
+header { padding-bottom: var(--s-lg); border-bottom: 1px solid var(--hairline); }
+section { margin-top: var(--s-xl); }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-md); margin-top: var(--s-lg); }
+.tile { background: var(--surface-card); border-radius: var(--r-lg); padding: var(--s-lg); }
+.tile-label { color: var(--muted); font-size: 13px; font-weight: 500; }
+.tile-value { color: var(--ink); font-size: 30px; font-weight: 500; line-height: 1.2; margin-top: 4px; }
+.tile-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--s-lg); }
+.chip { font: 500 13px/1 var(--font-sans); color: var(--body); background: transparent; border: 1px solid var(--hairline);
+  border-radius: var(--r-pill); padding: 7px 12px; cursor: pointer; }
+.chip:hover { background: var(--surface-soft); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--canvas); }
+.chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--hairline); border-radius: var(--r-md); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 9px 12px; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: top; }
+th { background: var(--surface-card); color: var(--body-strong); font-size: 13px; font-weight: 500; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+.origin { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.origin.human { background: var(--series-human); }
+.origin.claude { background: var(--series-claude); }
+.text { max-width: 320px; font-size: 13px; }
+.good { color: var(--status-good); }
+.bad { color: var(--status-critical); }
+.bar { position: relative; height: 6px; background: var(--surface-soft); border-radius: 3px; margin-top: 4px; min-width: 80px; }
+.bar span { position: absolute; top: 0; height: 6px; background: var(--primary); border-radius: 3px; }
+.bar i { position: absolute; top: -2px; height: 10px; border-left: 1px solid var(--muted); border-right: 1px solid var(--muted); }
+.matrix td, .matrix th { padding: 4px 6px; font-size: 12px; text-align: center; }
+.matrix th.iid, .matrix td.iid { text-align: left; font-family: var(--font-mono); white-space: nowrap; }
+.cell { width: 26px; height: 18px; border-radius: 3px; margin: 0 auto; border: 1px solid var(--hairline); }
+.empty-note { padding: var(--s-lg); color: var(--muted); }
+@media (max-width: 720px) { .tiles { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Exp Dashboard</h1>
+  <div class="caption" id="meta"></div>
+  <div class="caption">解決率は Docker で採点し直した値（regrade）があればそちらを使う。public LB は約 58 タスクで、1 タスクが約 0.017 に当たる。</div>
+  <div class="filters" id="schemes" role="group" aria-label="評価条件"></div>
+  <div class="tiles" id="tiles"></div>
+</header>
+<section>
+  <h2>実験</h2>
+  <div class="caption">同じ評価条件（評価セット、サンドボックス、HARNESS_VERSION）の run だけを並べる。親との比較は、同じタスクでの勝ち・負け・引き分けと符号検定の p 値。</div>
+  <div class="table-wrap"><table>
+    <thead><tr>
+      <th>実験</th><th>親</th><th>仮説 / 変更</th><th class="num">run</th><th>解決率（95% 区間）</th>
+      <th>採点</th><th class="num">親との差</th><th class="num">LB</th><th>所見</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+</section>
+<section>
+  <h2>タスク別</h2>
+  <div class="caption">セルの濃さは、その実験の run でタスクが解決された割合。</div>
+  <div class="table-wrap"><table class="matrix" id="matrix"></table></div>
+</section>
+</main>
+<script id="payload" type="application/json">{"competition": "gemma-4-developer-agent", "generated_at": "2026-10-02T10:40:48+09:00", "experiments": [{"exp_id": "exp001", "origin": "human", "parent": null, "created_at": "2026-10-02T01:23:52+00:00", "hypothesis": "公式 sample_submission の構成（coder と analyzer の 2 段、プロンプトはそのまま）を、採点の 12 時間に収まる予算で動かすと、以後の比較基準になる", "changes": "sample_submission から、ダミーの LoRA adapter（r=4、学習なし）を外し、eval_config を 1 タスク 4.5 分・40 回・50 ターン・コマンド 180 秒にした", "conclusion": "", "tags": ["baseline", "sample-submission", "no-lora"], "lb": {"public": null, "private": null, "submitted_at": null}, "eval_config": {"timeout_seconds": 180, "max_tool_calls": 40, "max_time_minutes": 4.5, "max_turns": 50}, "schemes": {"smoke3_v1:440e145c|subprocess|wheelhouse-2026-09-30": {"run_ids": ["smoke3_v1-colab-r1"], "n_runs": 1, "graded_by": "regrade", "resolved": 0, "n": 3, "rate": 0.0, "ci": [0.0, 0.5615060804490177], "per_instance": {"fastapi_14077": 0.0, "requests_6592": 0.0, "rich_3061": 0.0}}}, "failed_runs": [], "vs_parent": {}}]}</script>
+<script>
+const data = JSON.parse(document.getElementById("payload").textContent);
+const exps = data.experiments;
+const schemes = [...new Set(exps.flatMap(e => Object.keys(e.schemes)))].sort();
+let current = schemes[schemes.length - 1] || null;
+const pct = x => (x * 100).toFixed(1) + "%";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+document.getElementById("meta").textContent = `${data.competition} ・ 生成 ${data.generated_at} ・ 実験 ${exps.length} 件`;
+
+function renderSchemes() {
+  const box = document.getElementById("schemes");
+  if (!schemes.length) { box.innerHTML = '<span class="caption">完了した run はまだない</span>'; return; }
+  box.innerHTML = schemes.map(s => `<button class="chip mono" aria-pressed="${s === current}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
+  box.querySelectorAll("button").forEach(b => b.onclick = () => { current = b.dataset.s; render(); });
+}
+
+function renderTiles() {
+  const inScheme = exps.filter(e => e.schemes[current]);
+  const best = inScheme.reduce((a, e) => (!a || e.schemes[current].rate > a.schemes[current].rate ? e : a), null);
+  const runs = inScheme.reduce((n, e) => n + e.schemes[current].n_runs, 0);
+  const lbBest = exps.filter(e => e.lb.public != null).reduce((a, e) => (!a || e.lb.public > a.lb.public ? e : a), null);
+  document.getElementById("tiles").innerHTML = [
+    ["最高の解決率", best ? pct(best.schemes[current].rate) : "—", best ? best.exp_id : "この条件の run なし"],
+    ["この条件の run", String(runs), `${inScheme.length} 実験`],
+    ["最高の public LB", lbBest ? lbBest.lb.public.toFixed(2) : "—", lbBest ? lbBest.exp_id : "未提出"],
+  ].map(([l, v, s]) => `<div class="tile"><div class="tile-label">${l}</div><div class="tile-value">${v}</div><div class="tile-sub">${esc(s)}</div></div>`).join("");
+}
+
+function renderRows() {
+  document.getElementById("rows").innerHTML = exps.map(e => {
+    const s = e.schemes[current];
+    const vs = e.vs_parent[current];
+    const rate = s ? `<span class="num">${pct(s.rate)}</span> <span class="dim num">${s.resolved}/${s.n}</span>
+      <div class="bar"><span style="left:0;width:${s.rate * 100}%"></span><i style="left:${s.ci[0] * 100}%;width:${(s.ci[1] - s.ci[0]) * 100}%"></i></div>` : '<span class="dim">—</span>';
+    const diff = vs ? `<span class="${vs.delta > 0 ? "good" : vs.delta < 0 ? "bad" : ""}">${vs.delta >= 0 ? "+" : ""}${pct(vs.delta)}</span>
+      <div class="dim">${vs.wins}勝 ${vs.losses}敗 p=${vs.p.toFixed(2)}</div>` : '<span class="dim">—</span>';
+    const failed = e.failed_runs.length ? `<div class="bad caption">失敗 ${e.failed_runs.length}</div>` : "";
+    return `<tr>
+      <td class="mono"><span class="origin ${e.origin}"></span>${esc(e.exp_id)}</td>
+      <td class="mono dim">${esc(e.parent ?? "—")}</td>
+      <td class="text">${esc(e.hypothesis)}<div class="dim">${esc(e.changes)}</div></td>
+      <td class="num">${s ? s.n_runs : 0}${failed}</td>
+      <td>${rate}</td>
+      <td class="caption">${s ? esc(s.graded_by) : ""}</td>
+      <td class="num">${diff}</td>
+      <td class="num">${e.lb.public != null ? e.lb.public.toFixed(2) : "—"}</td>
+      <td class="text">${esc(e.conclusion) || '<span class="dim">未記入</span>'}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderMatrix() {
+  const table = document.getElementById("matrix");
+  const cols = exps.filter(e => e.schemes[current]);
+  if (!cols.length) { table.innerHTML = '<tr><td class="empty-note">この条件の run はまだない</td></tr>'; return; }
+  const ids = [...new Set(cols.flatMap(e => Object.keys(e.schemes[current].per_instance)))].sort();
+  const head = `<thead><tr><th class="iid">タスク</th>${cols.map(e => `<th class="mono">${esc(e.exp_id)}</th>`).join("")}</tr></thead>`;
+  const body = ids.map(id => `<tr><td class="iid">${esc(id)}</td>${cols.map(e => {
+    const v = e.schemes[current].per_instance[id];
+    if (v == null) return '<td class="dim">·</td>';
+    return `<td><div class="cell" title="${pct(v)}" style="background:rgba(var(--cell-on),${0.1 + 0.9 * v})"></div></td>`;
+  }).join("")}</tr>`).join("");
+  table.innerHTML = head + `<tbody>${body}</tbody>`;
+}
+
+function render() { renderSchemes(); renderTiles(); renderRows(); renderMatrix(); }
+render();
+</script>
+</body>
+</html>
