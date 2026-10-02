@@ -4,7 +4,7 @@
 wheelhouse が更新されたら HARNESS_VERSION を上げる。版が違う実行どうしは比較しない。
 """
 
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 
 # metric/gemma-4-developer-agent-wheelhouse の最終更新日。版番号ではなく日付で識別する。Kaggle CLI からデータセットの版番号を取れないため
 HARNESS_VERSION = "wheelhouse-2026-09-30"
@@ -35,6 +35,9 @@ SCORER_TASK_COUNT = 120
 SCORER_STARTUP_MINUTES = 6.0
 
 SANDBOX_IMAGE = "swebench-sandbox:public"
+# 公開 wheel に欠けていたテスト依存を足した画像。手元の採点で gold パッチが通るタスクを増やすためで、採点側の環境ではない
+OVERLAY_IMAGE = "swebench-sandbox:overlay"
+SANDBOX_PROFILES = {"public": SANDBOX_IMAGE, "overlay": OVERLAY_IMAGE}
 
 PACKAGES = ["swegemma", "adk-submission", "adk-eval-core", "google-adk", "google-genai", "transformers", "torch"]
 
@@ -45,7 +48,7 @@ def installed_versions():
     for name in [*PACKAGES, "vllm"]:
         try:
             versions[name] = version(name)
-        except Exception:
+        except PackageNotFoundError:
             versions[name] = None
     return versions
 

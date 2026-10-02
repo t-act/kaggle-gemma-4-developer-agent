@@ -160,7 +160,7 @@ def check_config(exp_dir, known_ids):
     try:
         agent = describe_agent(agent_dir)
     # adk の YAML 読み込みや adapter の読み込みを通るため、投げる例外の型を絞れない
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         errors.append(f"{AGENT_DIR}/ を要約できない: {type(e).__name__}: {e}")
     else:
         errors += [f"{AGENT_DIR}: {e}" for e in schema_errors(agent, AGENT_SCHEMA)]
