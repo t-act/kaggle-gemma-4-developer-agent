@@ -1,0 +1,126 @@
+{
+  "exp_id": "exp001",
+  "origin": "human",
+  "parent": null,
+  "created_at": "2026-10-02T01:23:52+00:00",
+  "hypothesis": "公式 sample_submission の構成（coder と analyzer の 2 段、プロンプトはそのまま）を、採点の 12 時間に収まる予算で動かすと、以後の比較基準になる",
+  "changes": "sample_submission から、ダミーの LoRA adapter（r=4、学習なし）を外し、eval_config を 1 タスク 4.5 分・40 回・50 ターン・コマンド 180 秒にした",
+  "tags": [
+    "baseline",
+    "sample-submission",
+    "no-lora"
+  ],
+  "agent": {
+    "bundle_sha256": "2f568427a33cb5b154184e0c5c557dff82a81110c8c5ea4996781977edc60483",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 16384,
+      "thinking_config": {
+        "thinking_budget": 4096,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 2,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/analyzer.md",
+      "prompts/system.md",
+      "sub_agents/code_analyzer.yaml"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "smoke3_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-02T01:23:52+00:00",
+      "finished_at": "2026-10-02T01:30:33+00:00",
+      "wall_time_sec": 400.6,
+      "git_hash": "dcdde20",
+      "bundle_sha256": "2f568427a33cb5b154184e0c5c557dff82a81110c8c5ea4996781977edc60483",
+      "evalset": {
+        "id": "smoke3",
+        "version": 1,
+        "sha256": "440e145c57d5b073d7ec2c8d8fb6b7d37b68b635848b93e985400dfecb274a54",
+        "n": 3
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 1,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/root/.cache/kagglehub/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 90.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 3,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 70,
+        "llm_calls": 79,
+        "total_tokens": 0,
+        "agent_seconds_mean": 103.2,
+        "decode_tok_s": 49.7
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:public@sha256:f1d434563c4393fd9b5a85fb4116b660dcfed1cdf873fa25b28017d14c87bb02",
+        "resolved": 0,
+        "n": 3,
+        "rate": 0.0,
+        "graded_at": "2026-10-02T10:33:22+09:00",
+        "mismatches": []
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": ""
+}
