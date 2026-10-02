@@ -19,8 +19,13 @@ if ! ls "$WHEELHOUSE"/vllm-*.whl >/dev/null 2>&1; then
 	uv run --no-project --with kaggle kaggle datasets download metric/gemma-4-developer-agent-wheelhouse -p "$WHEELHOUSE" --unzip
 fi
 
-# Colab の既定の Python は 3.13 で google-adk 2.x が入っている。wheelhouse は cp312 のため、別の venv を作る
-[ -x .venv/bin/python ] || uv venv --python 3.12 .venv
+# Colab の既定の Python は 3.13 で google-adk 2.x が入っている。wheelhouse は cp312 のため、別の venv を作る。
+# Colab にある python3.12 は ensurepip を持たず、swegemma の subprocess サンドボックスが venv.create で落ちる。
+# そのためシステムの Python ではなく、uv が配る Python を使う
+if [ -x .venv/bin/python ] && ! .venv/bin/python -c "import ensurepip" >/dev/null 2>&1; then
+	rm -rf .venv
+fi
+[ -x .venv/bin/python ] || uv venv --python 3.12 --python-preference only-managed .venv
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
