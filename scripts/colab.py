@@ -5,7 +5,8 @@
   eval   評価を回し、results.json と records/ を手元に持ち帰る
   down   ランタイムを止める（つないでいるだけで CU を消費するため）
 
-Kaggle のトークンは、up の後に人が `colab upload -s <session> ~/.kaggle/access_token /root/.kaggle/access_token` で送る。
+Kaggle のトークンは、setup がトークンを待っている間に人が
+`colab upload -s <session> ~/.kaggle/access_token /root/.kaggle/access_token` で送る。
 認証情報を外部に送る操作なので、このスクリプトでは行わない。
 """
 
@@ -93,7 +94,8 @@ def up(args):
         sys.exit("どの GPU も確保できなかった")
     push(args)
     remote_shell("mkdir -p /root/.kaggle", args.session)
-    print(f"次に Kaggle のトークンを送る: colab upload -s {args.session} ~/.kaggle/access_token {TOKEN_PATH}")
+    # トークンを待つ間に GPU ランタイムを回収されないよう、続けて setup を呼んで VM を動かし続ける
+    print(f"続けて make colab-setup を実行する（トークンが届くまで VM を動かしながら待つ）")
 
 
 def push(args):
@@ -106,8 +108,23 @@ def push(args):
     )
 
 
+def wait_token(session, timeout_minutes=20):
+    """人が Kaggle のトークンを送るまで待つ。
+
+    待つ間も VM でコードを走らせ続ける。カーネルの実行が途絶えると、バックエンドが数分で GPU ランタイムを回収するため。
+    """
+    check = f"import os\nprint('TOKEN', os.path.getsize({TOKEN_PATH!r}) if os.path.exists({TOKEN_PATH!r}) else 0)\n"
+    started = time.monotonic()
+    print(f"Kaggle のトークンを待っている: colab upload -s {session} ~/.kaggle/access_token {TOKEN_PATH}", flush=True)
+    while "TOKEN 0" in remote_python(check, session):
+        if time.monotonic() - started > timeout_minutes * 60:
+            sys.exit(f"{timeout_minutes} 分待ってもトークンが届かない。make colab-down で止める")
+        time.sleep(POLL_SECONDS)
+    print("トークンが届いた", flush=True)
+
+
 def setup(args):
-    remote_shell(f"test -s {TOKEN_PATH}", args.session)
+    wait_token(args.session)
     cmd = (
         f"cd {REMOTE_REPO} && bash scripts/setup_gpu.sh"
         f" && uv run --no-sync python scripts/fetch_data.py --evalset {shlex.quote(args.evalset)}"
