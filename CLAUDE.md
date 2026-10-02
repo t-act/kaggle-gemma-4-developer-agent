@@ -22,7 +22,7 @@ Colab の G4 は確保しているだけで約 9 CU/時を消費する。評価�
 1. 1 実験 = `experiments/<exp_id>/agent/` の 1 つの版。変更するときは `make new FROM=<親> ORIGIN=<起案者>` で新しい番号に複製する。run がある実験の `agent/` を書き換えると `make validate` と `EvalRun` が止める
 2. 人間の起案は `exp001` 形式、Claude Code の起案は `expA001` 形式。人間が指示した内容をそのまま実装する場合は human、Claude Code が自分で考えた施策は claude
 3. 1 実験で変えるのは 1 点だけにする。プロンプト、予算、サンプリング、agent の構成、skill、adapter を同時に変えると、どれが効いたか分からなくなるため
-4. 評価は `evalsets/` の固定の評価セットだけを使い、実験ごとに変えない。比較してよいのは `run_scheme`（評価セット、サンドボックスの種類、HARNESS_VERSION）が同じ run どうしだけ。`smoke3_v1` は配線の確認用で比較に使わない
+4. 評価は `evalsets/` の固定の評価セットだけを使い、実験ごとに変えない。Colab の評価は並列 3（`make colab-run` の既定）で回す。比較してよいのは `run_scheme`（評価セット、サンドボックスの種類、HARNESS_VERSION、並列数）が同じ run どうしだけ。`smoke3_v1` は配線の確認用で比較に使わない
 5. 採否は Mac の Docker で採点し直した値（`make regrade`）と、親実験とのタスク対応つきの比較で判断する。Colab の subprocess 採点はテスト依存を入れず、Colab の venv のパッケージでテストを走らせるため、単独では使わない。再採点の画像は評価セットを作った対照の画像（overlay）に自動で合わせる
 6. 公開タスクは fastapi・rich・requests・httpx だが、LB のタスクは非公開リポジトリ由来。特定のリポジトリやタスクに合わせ込む施策（ファイル名やタスク固有の知識をプロンプトに書くなど）はしない
 7. `src/stack.py`（採点側の版と設定）は実験の中で変えない。wheelhouse が更新されたら人間の判断で HARNESS_VERSION を上げ、評価セットを作り直す

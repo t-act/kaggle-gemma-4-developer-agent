@@ -10,6 +10,8 @@ PLATFORM ?=
 EVAL_ARGS ?=
 TIME_SCALE ?= 1.0
 CONCURRENCY ?= 1
+# Colab の評価の並列数。G4 の 1 ストリーム（約 50 tok/s）は採点機（推定 25〜35 tok/s）より速いため、並列で速度を近づける（2026-10-02 決定）
+EVAL_CONCURRENCY ?= 3
 BACKEND ?= docker
 # 採点の画像。overlay は公開 wheel に欠けたテスト依存を足したもの（make overlay で作る）
 PROFILE ?= public
@@ -92,7 +94,7 @@ colab-run:
 	@test -n "$(EXP)" || { echo "例: make colab-run EXP=exp001 SET=dev30_v1"; exit 1; }
 	@mkdir -p data/colab
 	nohup $(RUN) python scripts/colab.py run --exp $(EXP) --evalset $(SET) --time-scale $(TIME_SCALE) \
-		--concurrency $(CONCURRENCY) > data/colab/$(firstword $(EXP))-$(SET).log 2>&1 &
+		--concurrency $(EVAL_CONCURRENCY) > data/colab/$(firstword $(EXP))-$(SET).log 2>&1 &
 	@echo "data/colab/$(firstword $(EXP))-$(SET).log に記録する。終わったら make validate と make regrade を行う"
 
 # つないでいるだけで CU を消費するため、評価が終わったら止める

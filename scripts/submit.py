@@ -1,7 +1,8 @@
 """実験の submission.zip を Kaggle に提出する。人間の指示があるときだけ実行する。
 
-この競技は code competition で、ノートブックの出力の /kaggle/working/submission.zip が提出物になる。
-zip を base64 で埋め込んだ CPU 用の private ノートを push し、完了したらその版を提出する。
+既定は submission.zip の直接アップロード（kaggle competitions submit -f）。採点側の推論スクリプトが、
+アップロードされた zip を展開して実行する（データの説明）。--via-kernel を付けると、zip を埋め込んだ CPU 用の
+private ノートを push し、その出力を提出する予備の経路を使う。
 """
 
 import argparse
@@ -91,7 +92,8 @@ def wait_kernel(ref):
 def main():
     parser = argparse.ArgumentParser(description="実験の submission.zip を Kaggle に提出する")
     parser.add_argument("--exp", required=True)
-    parser.add_argument("--dry-run", action="store_true", help="提出用ノートを作るだけで、push も提出もしない")
+    parser.add_argument("--dry-run", action="store_true", help="提出の準備だけで、push も提出もしない")
+    parser.add_argument("--via-kernel", action="store_true", help="zip を埋め込んだノートの出力として提出する")
     parser.add_argument("--yes", action="store_true", help="確認を省く")
     args = parser.parse_args()
 
@@ -101,17 +103,23 @@ def main():
     if not zip_path.exists():
         sys.exit(f"{zip_path} がない。make bundle EXP={args.exp} で作る")
     zip_bytes = zip_path.read_bytes()
-    if len(zip_bytes) > MAX_EMBED_BYTES:
-        sys.exit(f"zip が {len(zip_bytes) / 2**20:.1f} MiB あり、ノートに埋め込めない（データセット経由は未実装）")
-
-    user = username()
-    zip_sha = build_kernel(args.exp, zip_bytes, user)
     message = f"{args.exp} {bundle_sha256(exp_dir / AGENT_DIR)[:8]}"
-    print(f"提出用ノートを {BUILD_DIR} に作った（zip sha256 {zip_sha}）。メッセージ: {message}")
+    print(f"{zip_path}（{len(zip_bytes) / 1024:.1f} KiB）を提出する。メッセージ: {message}")
+    if args.via_kernel:
+        if len(zip_bytes) > MAX_EMBED_BYTES:
+            sys.exit(f"zip が {len(zip_bytes) / 2**20:.1f} MiB あり、ノートに埋め込めない")
+        user = username()
+        print(f"提出用ノートを {BUILD_DIR} に作った（zip sha256 {build_kernel(args.exp, zip_bytes, user)}）")
     if args.dry_run:
         return
     if not args.yes and input(f"{COMPETITION} に {args.exp} を提出する（1 日 1 回）。よければ yes: ").strip() != "yes":
         sys.exit("提出を取りやめた")
+    if not args.via_kernel:
+        result = kaggle("competitions", "submit", COMPETITION, "-f", str(zip_path), "-m", message, check=False)
+        print((result.stdout + result.stderr).strip())
+        if result.returncode != 0 or "403" in result.stdout + result.stderr:
+            sys.exit("提出が拒否された。アカウントの本人確認か、トークンの権限を確かめる")
+        return
 
     out = kaggle("kernels", "push", "-p", str(BUILD_DIR)).stdout
     print(out.strip())

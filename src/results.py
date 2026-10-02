@@ -306,7 +306,11 @@ def write_records(exp_dir, run_id, records):
 def run_scheme(run):
     """比較してよい run の組を決める鍵。評価セット、採点バックエンド、採点側スタックの版が揃っている run どうしだけを比べる。"""
     ev = run["evalset"]
-    return f"{ev['id']}_v{ev['version']}:{ev['sha256'][:8]}|{run['env']['sandbox']}|{run['stack']['harness_version']}"
+    # 並列数が違うと 1 ストリームの生成速度が変わり、同じ時間予算でできる作業量が変わるため、鍵に入れる
+    return (
+        f"{ev['id']}_v{ev['version']}:{ev['sha256'][:8]}|{run['env']['sandbox']}|{run['stack']['harness_version']}"
+        f"|c{run['env']['concurrency']}"
+    )
 
 
 def schema_errors(instance, schema):
