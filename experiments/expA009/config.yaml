@@ -1,0 +1,5 @@
+origin: claude
+parent: expA007
+hypothesis: "直す前に、issue の症状を生む関数を 1 つ特定してメモに書き、確信がなければ呼び出し元を 1 段だけ確かめさせると、expA007 で 11→16 件に増えたファイル外しが減って解決数が増える"
+changes: "prompts/system.md の Locate に、直す前の対象の確認（関数を 1 つ /tmp/notes.md に書く、確信がなければ呼び出し元を 1 段だけ確かめる、表示や受け渡しの場所より値を作る場所を優先する）を足した"
+tags: [prompt, localization, no-lora]

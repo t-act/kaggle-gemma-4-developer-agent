@@ -1,0 +1,5 @@
+origin: claude
+parent: expA007
+hypothesis: "症状を再現できる issue では先に python3 -c で再現し、トレースバックか誤った値を返す関数から直す場所を決めさせると、grep で見当違いのファイルに行く失敗が減って解決数が増える"
+changes: "prompts/system.md の Locate の冒頭に、再現できる症状はまず python3 -c で再現し、トレースバックか呼んだ関数から場所を決め、再現できない issue だけ grep で探す、という手順を足した"
+tags: [prompt, localization, no-lora]
