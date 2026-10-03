@@ -131,6 +131,9 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .tree a { color: var(--ink); font: 600 14px var(--font-mono); text-decoration: none; cursor: pointer; }
 .tree a:hover { text-decoration: underline; }
 .tree .node-info { margin-left: 10px; font-size: 13px; color: var(--muted); }
+.warn { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+.warn-label { color: var(--status-critical); font-weight: 600; }
+.warn code { font: 12px var(--font-mono); background: var(--surface-soft); border: 1px solid var(--hairline); border-radius: var(--r-sm); padding: 1px 6px; }
 .findings { margin: 4px 0 0; padding-left: 1.2em; font-size: 14px; }
 .findings li { margin: 2px 0; }
 .recent-item { margin-bottom: var(--s-md); }
@@ -320,7 +323,7 @@ function renderCards() {
     const change = c === null ? '<span class="dim">基準</span>'
       : !c.length ? '<span class="bad">変更なし</span>'
       : c.map(k => `<span class="tag">${esc(k.split(SEP)[1])}</span>`).join("")
-        + (f.length > 1 ? `<div class="bad caption">複数のファイルを変えている: ${esc(f.join(", "))}</div>` : "");
+        + (f.length > 1 ? `<div class="warn"><span class="warn-label">${f.length} ファイルを変更</span>${f.map(x => `<code>${esc(x)}</code>`).join("")}</div>` : "");
     const rate = s ? `<b>${pct(s.rate)}</b> ${s.resolved}/${s.n}` : "<b>—</b>";
     const diff = vs ? `<b class="${vs.delta > 0 ? "good" : vs.delta < 0 ? "bad" : ""}">${vs.delta >= 0 ? "+" : ""}${pct(vs.delta)}</b> p=${vs.p.toFixed(2)}` : "";
     const isBest = s && s.rate === bestRate;
@@ -339,7 +342,7 @@ function renderCards() {
       <div class="card-grid">
         <div><h4>変更（親 ${esc(e.parent ?? "なし")}）</h4>${change}</div>
         <div><h4>仮説</h4>${esc(e.hypothesis)}</div>
-        <div style="grid-column: 1 / -1"><h4>所見</h4>${findings(e.conclusion, false) || '<span class="dim">未記入</span>'}</div>
+        <div style="grid-column: 1 / -1"><h4>所見</h4>${findings(e.conclusion, true) || '<span class="dim">未記入</span>'}</div>
       </div>
       <details><summary>設定</summary>${knobTable(e)}</details>
       ${Object.entries(e.prompts).map(([n, t]) => {
