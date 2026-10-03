@@ -156,7 +156,6 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 <div class="filters" id="schemes" role="group" aria-label="評価条件"></div>
 <section>
   <h2>解決率の推移</h2>
-  <div class="caption">縦線は 95% 区間。点を押すとその実験へ移る。</div>
   <div class="chart-box"><canvas id="trend"></canvas></div>
 </section>
 <section>
@@ -222,7 +221,7 @@ function jumpTo(id) {
   setTimeout(() => card.classList.remove("flash"), 1500);
 }
 
-document.getElementById("meta").textContent = `${data.competition} ・ ${data.generated_at} ・ 実験 ${exps.length} 件`;
+document.getElementById("meta").textContent = `${data.competition} ・ ${data.generated_at}`;
 
 // run_scheme は「評価セット:sha|サンドボックス|版|c並列数」。同じ評価セットが並ぶと見分けられないため、並列数を添える
 const schemeLabel = x => { const c = x.split("|").pop(); return x.split(":")[0] + (/^c\d+$/.test(c) ? ` 並列${c.slice(1)}` : ""); };
