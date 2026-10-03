@@ -1,0 +1,131 @@
+{
+  "exp_id": "expA006",
+  "origin": "claude",
+  "parent": "expA003",
+  "created_at": "2026-10-03T01:55:02+00:00",
+  "hypothesis": "analyzer を外した expA003 に、expA005 の残りを見て早めに提出させる指示を足すと、2 つの効果（expA003 は fastapi_15589、expA005 は rich_4077 を新たに解いた）が重なって、expA003 の 7/30 を上回る",
+  "changes": "prompts/system.md に expA005 と同じ Budget Awareness の節（/tmp の使用、get_status による残りの確認、残り 60 秒未満かツール残り 5 回以下で submit_patch）を足した",
+  "tags": [
+    "agent-structure",
+    "prompt",
+    "no-lora"
+  ],
+  "agent": {
+    "bundle_sha256": "8fad3125cf48b0b8950654b3a28186b59243befcc16255114fc21a1dc70e72dd",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-03T01:55:02+00:00",
+      "finished_at": "2026-10-03T02:37:11+00:00",
+      "wall_time_sec": 2528.8,
+      "git_hash": "8ad0f73",
+      "bundle_sha256": "8fad3125cf48b0b8950654b3a28186b59243befcc16255114fc21a1dc70e72dd",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/root/.cache/kagglehub/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 123.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 745,
+        "llm_calls": 795,
+        "total_tokens": 0,
+        "agent_seconds_mean": 239.1,
+        "decode_tok_s": 108.6
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 6,
+        "n": 30,
+        "rate": 0.2,
+        "graded_at": "2026-10-03T11:41:21+09:00",
+        "mismatches": [
+          "rich_3006",
+          "rich_3043",
+          "rich_3278",
+          "rich_3882",
+          "rich_3894",
+          "rich_3905"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（並列 3）で Docker 再採点 6/30（20.0%）、expA003 から -1（fastapi_15589 を落とし、expA005 の rich_4077 も解けなかった）。2 つの効果は重ならなかった。時間切れは 18 件で最多、4.5 分を超えて走ったタスクが 3 件（最大 446 秒）。1 件の差はノイズの範囲。採否は人間が判断する"
+}
