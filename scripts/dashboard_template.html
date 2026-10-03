@@ -140,6 +140,9 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .cause tfoot td { font-weight: 600; border-top: 1px solid var(--hairline); }
 .counts td, .counts th { padding: 5px 8px; font-size: 13px; text-align: right; white-space: nowrap; }
 .counts td.l, .counts th.l { text-align: left; }
+.counts td.num { font-family: var(--font-mono); min-width: 64px; }
+.counts a { color: var(--ink); }
+.counts .delta { font-size: 11px; margin-left: 4px; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .legend { margin: var(--s-sm) 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
 </style>
@@ -169,8 +172,6 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 </section>
 <section>
   <h2>実験ごとの比較</h2>
-  <div class="filters" id="causeFilter" role="group" aria-label="原因"></div>
-  <div class="chart-box"><canvas id="causeChart"></canvas></div>
   <div class="table-wrap"><table class="counts" id="causeCounts"></table></div>
 </section>
 <section>
@@ -406,44 +407,34 @@ function renderAnalysis() {
 renderAnalysis();
 
 const RESOLVED = "__resolved";
-const shownRuns = analysis.runs.slice(-8);  // 系列色は 8 色まで。それより古い run は比較から外す
 const catName = k => k === RESOLVED ? "解決" : analysis.causes[k].name;
 const catCount = (run, k) => k === RESOLVED ? run.rows.filter(r => r.resolved).length : run.rows.filter(r => !r.resolved && r.causes?.[k]).length;
-const runLabel = r => `${r.exp_id}`;
-let selectedCauses = new Set([RESOLVED, ...Object.keys(analysis.causes)]);
-let causeChart = null;
+// 件数を色の濃さで示す。解決は多いほど良いので青、原因は少ないほど良いので赤にする。原因は列をまたいで同じ尺度にし、1 件と 19 件が同じ濃さに見えないようにする
 function renderCauseCompare() {
-  const box = document.getElementById("causeFilter");
   const cats = [RESOLVED, ...Object.keys(analysis.causes)];
-  box.innerHTML = cats.map(k => `<button class="chip" aria-pressed="${selectedCauses.has(k)}" data-k="${k}">${esc(catName(k))}</button>`).join("");
-  box.querySelectorAll("button").forEach(b => b.onclick = () => {
-    selectedCauses.has(b.dataset.k) ? selectedCauses.delete(b.dataset.k) : selectedCauses.add(b.dataset.k);
-    renderCauseCompare();
-  });
-  const shown = cats.filter(k => selectedCauses.has(k));
-  const runColor = i => css(`--run-${i + 1}`);
+  const runs = analysis.runs;
+  const causeMax = Math.max(1, ...runs.flatMap(r => cats.filter(k => k !== RESOLVED).map(k => catCount(r, k))));
+  const max = Object.fromEntries(cats.map(k => [k, k === RESOLVED ? Math.max(1, ...runs.map(r => catCount(r, k))) : causeMax]));
+  // 親の比較相手は、親の実験の最新の run
+  const parentRun = r => { const p = byId[r.exp_id]?.parent; return p ? [...runs].reverse().find(x => x.exp_id === p) : null; };
+  const cell = (r, k) => {
+    const n = catCount(r, k), a = (0.08 + 0.6 * n / max[k]).toFixed(2);
+    const bg = k === RESOLVED ? `rgba(var(--cell-on),${a})` : `rgba(208,59,59,${a})`;
+    const p = parentRun(r);
+    let delta = "";
+    if (p) {
+      const d = n - catCount(p, k);
+      const good = k === RESOLVED ? d > 0 : d < 0;
+      if (d) delta = `<span class="delta ${good ? "good" : "bad"}">${d > 0 ? "+" : ""}${d}</span>`;
+    }
+    return `<td class="num" style="background:${bg}">${n}${delta}</td>`;
+  };
   document.getElementById("causeCounts").innerHTML =
-    `<thead><tr><th class="l">run</th>${shown.map(k => `<th>${esc(catName(k))}</th>`).join("")}</tr></thead><tbody>`
-    + shownRuns.map((r, i) => `<tr><td class="l mono"><span class="swatch" style="background:${runColor(i)}"></span>${esc(r.exp_id)} ${esc(r.run_id)}</td>${shown.map(k => `<td class="num">${catCount(r, k)}</td>`).join("")}</tr>`).join("")
+    `<thead><tr><th class="l">実験</th>${cats.map(k => `<th${k !== RESOLVED ? ` title="${esc(analysis.causes[k].desc)}"` : ""}>${esc(catName(k))}</th>`).join("")}</tr></thead><tbody>`
+    + runs.map(r => `<tr><td class="l mono">${marker(byId[r.exp_id]?.origin ?? "")}<a href="#exp-${esc(r.exp_id)}" data-jump="${esc(r.exp_id)}">${esc(r.exp_id)}</a>`
+      + (byId[r.exp_id]?.parent ? ` <span class="dim">← ${esc(byId[r.exp_id].parent)}</span>` : "") + `</td>${cats.map(k => cell(r, k)).join("")}</tr>`).join("")
     + "</tbody>";
-  if (causeChart) causeChart.destroy();
-  const canvas = document.getElementById("causeChart");
-  if (typeof Chart === "undefined" || !shownRuns.length) return;
-  const text = css("--muted"), grid = css("--hairline");
-  causeChart = new Chart(canvas, {
-    type: "bar",
-    data: { labels: shown.map(catName), datasets: shownRuns.map((r, i) => ({
-      label: runLabel(r), data: shown.map(k => catCount(r, k)), backgroundColor: runColor(i),
-      borderColor: css("--canvas"), borderWidth: 2, borderRadius: 4, borderSkipped: "bottom", maxBarThickness: 22 })) },
-    options: {
-      maintainAspectRatio: false, animation: false,
-      interaction: { mode: "index", intersect: false },
-      plugins: { legend: { position: "top", align: "start", labels: { color: text, boxWidth: 10, boxHeight: 10 } },
-        tooltip: { callbacks: { label: i => `${i.dataset.label}: ${i.raw} 件` } } },
-      scales: { x: { grid: { display: false }, ticks: { color: text } },
-        y: { beginAtZero: true, ticks: { color: text, precision: 0 }, grid: { color: grid }, title: { display: true, text: "タスク数", color: text } } },
-    },
-  });
+  document.querySelectorAll("#causeCounts a[data-jump]").forEach(a => a.onclick = ev => { ev.preventDefault(); jumpTo(a.dataset.jump); });
 }
 renderCauseCompare();
 </script>
