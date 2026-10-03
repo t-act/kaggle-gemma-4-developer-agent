@@ -1,0 +1,137 @@
+{
+  "exp_id": "exp004",
+  "origin": "human",
+  "parent": "exp003",
+  "created_at": "2026-10-03T16:51:02+00:00",
+  "hypothesis": "expA013 では最初の skill の出力に正解のファイルが出なかったタスクはほとんど解けず（5 件中 1 件）、時間を使い切っていた。skill の結果で直す場所が分からなければ、6 回までの追加の探索で打ち切って最善の推測で提出させれば、解ける数をほとんど落とさずに 1 タスクあたりの平均時間が縮む（持ち時間を延ばす次の実験の前提）",
+  "changes": "prompts/system.md に、skill の結果で直す場所が分かれば直し、分からなければ 6 回までの追加の探索で打ち切って最善の推測で提出する節を足した",
+  "tags": [
+    "skill",
+    "localization",
+    "no-lora"
+  ],
+  "agent": {
+    "bundle_sha256": "bcbd2d415ebf85a254d6e873c96aa9a48ffa387c291a2e49b05545ea3244ac4c",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md",
+      "skills/swe-tools/SKILL.md",
+      "skills/swe-tools/scripts/_common.py",
+      "skills/swe-tools/scripts/find_code.py",
+      "skills/swe-tools/scripts/related_tests.py",
+      "skills/swe-tools/scripts/run_repro.py"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-03T16:51:02+00:00",
+      "finished_at": "2026-10-03T17:28:55+00:00",
+      "wall_time_sec": 2272.5,
+      "git_hash": "8ffaa34",
+      "bundle_sha256": "bcbd2d415ebf85a254d6e873c96aa9a48ffa387c291a2e49b05545ea3244ac4c",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 191.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 711,
+        "llm_calls": 789,
+        "total_tokens": 0,
+        "agent_seconds_mean": 199.3,
+        "decode_tok_s": 121.4
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 7,
+        "n": 30,
+        "rate": 0.23333333333333334,
+        "graded_at": "2026-10-04T02:36:44+09:00",
+        "mismatches": [
+          "fastapi_15589",
+          "rich_3006",
+          "rich_3043",
+          "rich_3882",
+          "rich_3894",
+          "rich_3905",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（並列 3）で Docker 再採点 7/30（23.3%）。親の exp003 と解いたタスクがまったく同じ（0 勝 0 敗）。平均時間は 206→199 秒でほとんど縮まず、時間切れは 13→8 件に減った代わりに誤ったパッチの提出が 7→11 件に増えた。打ち切りの指示で時間は浮かず、持ち時間を延ばす次の段の前提が成り立たない"
+}
