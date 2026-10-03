@@ -1,0 +1,5 @@
+origin: claude
+parent: expA002
+hypothesis: "ツール呼び出しの上限を 40 回から 60 回に上げると、expA002 で 30 件中 6 件あった使い切りで打ち切られる失敗が減って解決数が増える（時間の上限 4.5 分は変えない）"
+changes: "eval_config.yaml の max_tool_calls を 40 から 60 にした"
+tags: [budget, no-lora]

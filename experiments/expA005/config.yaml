@@ -1,0 +1,5 @@
+origin: claude
+parent: expA002
+hypothesis: "残り時間とツール回数を get_status で見て、尽きる前に submit_patch を呼ばせ、再現用のスクリプトを /tmp に置かせると、時間切れのまま中途半端な差分やスクリプト入りの差分で終わる失敗が減って解決数が増える"
+changes: "prompts/system.md に Budget Awareness の節（/tmp の使用、get_status による残りの確認、残り 60 秒未満かツール残り 5 回以下で submit_patch）を足した"
+tags: [prompt, no-lora]

@@ -277,9 +277,9 @@
     }
   ],
   "lb": {
-    "public": null,
+    "public": 0.1,
     "private": null,
-    "submitted_at": null
+    "submitted_at": "2026-10-02 08:25:56.227000"
   },
   "conclusion": "dev30_v1（G4、1 回）で Docker 再採点 4/30（13.3%、95% 区間 5〜30%）。解けたのは rich の 4 件だけで fastapi は 0/6。Colab の subprocess 採点は 0/30 で、再採点と 4 件食い違った。失敗の内訳は、文脈長超過（ContextWindowExceededError）10 件、4.5 分の時間切れ 5 件、ツール 40 回の使い切り 6 件で、文脈長超過の 10 件はパッチが空のまま終わった。以後の比較基準とする。並列 3（dev30_v1-colab-r2）では Docker 再採点 5/30（16.7%）。生成は 3 本合計 113.6 tok/s（1 本あたり約 38 tok/s、採点機の推定 25〜35 tok/s に近い）。以後は並列 3 の値を基準にする"
 }
