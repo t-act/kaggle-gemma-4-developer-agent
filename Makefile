@@ -18,7 +18,7 @@ BACKEND ?= docker
 PROFILE ?= public
 
 .PHONY: setup wheelhouse-harness wheelhouse data data-subset model setup-gpu image new bundle eval regrade \
-	controls evalset validate dashboard test submit submissions sync-lb overlay colab-up colab-setup colab-eval colab-down colab-run colab-status
+	controls evalset repeats validate dashboard test submit submissions sync-lb overlay colab-up colab-setup colab-eval colab-down colab-run colab-status
 
 # Mac の開発環境。公式 wheel のうちハーネスの 3 つだけを vendor/ に置いてから uv sync する
 setup: wheelhouse-harness
@@ -128,6 +128,11 @@ controls:
 
 evalset:
 	$(RUN) python scripts/make_evalset.py
+
+# run の trace から、同じツール呼び出しの繰り返しをタスクごとに数える。例: make repeats EXP=exp001 RUN_ID=dev30_v1-colab-r2
+repeats:
+	@test -n "$(EXP)" -a -n "$(RUN_ID)" || { echo "例: make repeats EXP=exp001 RUN_ID=dev30_v1-colab-r2"; exit 1; }
+	$(RUN) python scripts/tool_repeats.py --exp $(EXP) --run-id $(RUN_ID)
 
 validate:
 	$(RUN) python scripts/validate_results.py

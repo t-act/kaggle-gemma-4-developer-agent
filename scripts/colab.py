@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 
 from src.evalsets import load_evalset
-from src.paths import DATA_DIR, EXPERIMENTS_DIR, PROJECT_ROOT, RECORDS_DIR, RESULTS_FILE
+from src.paths import DATA_DIR, EXPERIMENTS_DIR, PROJECT_ROOT, RECORDS_DIR, RESULTS_FILE, RUNS_DIR
 
 SESSION = "g4da"
 REMOTE_REPO = "/content/g4da"
@@ -217,7 +217,9 @@ def fetch(exp, session):
     """VM の results.json と records/ を手元の実験ディレクトリに写す。"""
     remote_tgz = f"/content/{exp}_records.tgz"
     remote_shell(
-        f"cd {REMOTE_REPO} && tar czf {remote_tgz} experiments/{exp}/{RESULTS_FILE} experiments/{exp}/{RECORDS_DIR}",
+        # trace はツール呼び出しの繰り返しの分析（make repeats）に使う。runs/ は gitignore なので手元にだけ置く
+        f"cd {REMOTE_REPO} && tar czf {remote_tgz} experiments/{exp}/{RESULTS_FILE} experiments/{exp}/{RECORDS_DIR}"
+        f" $(ls -d experiments/{exp}/{RUNS_DIR}/*/traces 2>/dev/null)",
         session,
     )
     with tempfile.TemporaryDirectory() as tmp:
