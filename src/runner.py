@@ -314,8 +314,9 @@ def run_eval(
             tokens_after = generation_tokens(base_url) if server is not None else None
         finally:
             if server is not None:
-                server.stop()
+                # stop() がログのファイルを消すため、止める前に写す
                 save_vllm_log(server, Path(exp_dir) / RUNS_DIR / run.run_id)
+                server.stop()
 
         decode_tok_s = None
         if tokens_before is not None and tokens_after is not None and elapsed > 0:
