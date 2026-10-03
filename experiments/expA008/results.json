@@ -1,0 +1,129 @@
+{
+  "exp_id": "expA008",
+  "origin": "claude",
+  "parent": "expA003",
+  "created_at": "2026-10-03T03:18:34+00:00",
+  "hypothesis": "thinking を切ると、ツールを呼ぶ前の長い思考（平均が中央値の 2〜4 倍）がなくなり、時間切れが減って解決数が増える",
+  "changes": "configs/sampling.yaml の thinking_budget を 1024 から 0 にし、include_thoughts を false にした",
+  "tags": [
+    "sampling",
+    "thinking-off",
+    "no-lora"
+  ],
+  "agent": {
+    "bundle_sha256": "5436f1a5465c71e8c1d42e62f0139ed26abcd4c96d9784b1f6a333f209a665cf",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 0,
+        "include_thoughts": false
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-03T03:18:34+00:00",
+      "finished_at": "2026-10-03T03:38:26+00:00",
+      "wall_time_sec": 1191.6,
+      "git_hash": "7a6269b",
+      "bundle_sha256": "5436f1a5465c71e8c1d42e62f0139ed26abcd4c96d9784b1f6a333f209a665cf",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/root/.cache/kagglehub/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 123.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 912,
+        "llm_calls": 1046,
+        "total_tokens": 0,
+        "agent_seconds_mean": 105.9,
+        "decode_tok_s": 81.2
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 4,
+        "n": 30,
+        "rate": 0.13333333333333333,
+        "graded_at": "2026-10-03T12:49:11+09:00",
+        "mismatches": [
+          "rich_3043",
+          "rich_3105",
+          "rich_3894",
+          "rich_3905"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（並列 3）で Docker 再採点 4/30（13.3%）、expA003 の 7/30 から -3。パッチを出せたのは 15/30。1 タスク平均 111 秒と速いが、思考を飛ばして grep と read_file を連打し、ツールの上限に当たるか編集せずに終わるタスクが多い。初めて rich_3105 を解いた。thinking を完全に切る方向は不採用が妥当。採否は人間が判断する"
+}
