@@ -137,6 +137,18 @@ def start_vllm(agent_dir, model_path, gpu_memory_utilization, kv_cache_dtype, ma
     return server, adapters, record
 
 
+def save_vllm_log(server, run_dir):
+    """vLLM のサーバーログを runs/<run_id>/vllm.log.gz に残す。trace に出ない待ち時間（再試行や記録されない生成）を後から確かめるため。"""
+    import gzip
+
+    src = Path(server.log_path)
+    if not src.exists():
+        return
+    run_dir.mkdir(parents=True, exist_ok=True)
+    with src.open("rb") as f, gzip.open(run_dir / "vllm.log.gz", "wb") as out:
+        shutil.copyfileobj(f, out)
+
+
 def model_registry(agent_dir, server=None, api_base=None, adapters=None):
     from swegemma.models import setup_gemma_model_registry
     from swegemma.models.discovery import validate_single_declared_model
@@ -303,6 +315,7 @@ def run_eval(
         finally:
             if server is not None:
                 server.stop()
+                save_vllm_log(server, Path(exp_dir) / RUNS_DIR / run.run_id)
 
         decode_tok_s = None
         if tokens_before is not None and tokens_after is not None and elapsed > 0:
