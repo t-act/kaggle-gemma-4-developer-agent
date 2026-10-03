@@ -37,6 +37,11 @@ def experiment_rows(report):
                 "failed_runs": [r["run_id"] for r in results["runs"] if r["status"] == "failed"],
             }
         )
+    # 推移のグラフは評価条件ごとに、その条件で最初に回した日時の順に並べる
+    for row, (_, results, _, _) in zip(rows, report, strict=True):
+        started = {r["run_id"]: r["started_at"] for r in results["runs"]}
+        for summary in row["schemes"].values():
+            summary["ran_at"] = min(started[i] for i in summary["run_ids"])
     by_id = {r["exp_id"]: r for r in rows}
     # 親と同じ評価条件（run_scheme）で回した run があるときだけ比べる。条件が違うと差が施策の効果を表さないため
     for row in rows:

@@ -157,18 +157,35 @@ def agent_knobs(agent_dir):
         if subs:
             knobs.append(("構成", f"{name}: sub_agents", ", ".join(map(str, subs))))
         knobs.append(("ツール", name, ", ".join(_tool_label(t) for t in config.get("tools") or [])))
-        knobs += [("サンプリング", f"{name}: {k[1:]}", v) for k, v in _flatten("", config.get("generate_content_config") or {})]
+        knobs += [
+            ("サンプリング", f"{name}: {k[1:]}", v)
+            for k, v in _flatten("", config.get("generate_content_config") or {})
+        ]
         text = config.get("instruction") or ""
         if text:
             digest = hashlib.sha256(text.encode()).hexdigest()[:8]
             knobs.append(("プロンプト", name, f"{text.count(chr(10)) + 1} 行 · {len(text)} 字 · {digest}"))
             prompts[name] = text
-        other = sorted(set(config) - {"name", "model", "instruction", "tools", "generate_content_config", "sub_agents", "agent_class", "description"})
+        other = sorted(
+            set(config)
+            - {
+                "name",
+                "model",
+                "instruction",
+                "tools",
+                "generate_content_config",
+                "sub_agents",
+                "agent_class",
+                "description",
+            }
+        )
         knobs += [("その他", f"{name}: {k}", json.dumps(config[k], ensure_ascii=False, sort_keys=True)) for k in other]
     skills = [f for f in bundle_files(agent_dir) if f.startswith("skills/")]
     knobs.append(("skill", "ファイル", ", ".join(skills) or "なし"))
     adapters = _adapters(agent_dir)
-    knobs.append(("adapter", "LoRA", ", ".join(f"{a['name']} (r={a['r']}, {a['sha256'][:8]})" for a in adapters) or "なし"))
+    knobs.append(
+        ("adapter", "LoRA", ", ".join(f"{a['name']} (r={a['r']}, {a['sha256'][:8]})" for a in adapters) or "なし")
+    )
     return {"knobs": [{"group": g, "key": k, "value": v} for g, k, v in knobs], "prompts": prompts}
 
 

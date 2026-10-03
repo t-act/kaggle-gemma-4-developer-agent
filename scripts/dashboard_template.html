@@ -110,18 +110,25 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .card > summary::before { content: "▸"; color: var(--muted); margin-right: 8px; display: inline-block; transition: transform .15s; }
 .card[open] > summary::before { transform: rotate(90deg); }
 .card .body { padding: 0 var(--s-md) var(--s-md); }
-.best { font: 600 11px/1 var(--font-sans); color: var(--canvas); background: var(--primary); border-radius: var(--r-pill); padding: 3px 7px; margin-left: 6px; }
+.best { font: 600 11px/1 var(--font-sans); color: var(--canvas); background: var(--primary); border-radius: var(--r-pill); padding: 3px 7px; margin-right: 8px; }
 .card.flash { box-shadow: 0 0 0 2px var(--primary); }
-.card-head { display: inline-flex; flex-wrap: wrap; gap: var(--s-md); align-items: baseline; }
-.card-head h3 { margin: 0; font: 600 15px var(--font-mono); color: var(--ink); min-width: 100px; }
+.card-head { display: inline-grid; grid-template-columns: 120px 170px 220px 80px 1fr; gap: var(--s-md); align-items: baseline; width: calc(100% - 24px); }
+.card-head h3 { margin: 0; font: 600 15px var(--font-mono); color: var(--ink); }
 .stat { font-size: 13px; color: var(--muted); }
 .stat b { color: var(--ink); font: 500 16px var(--font-mono); }
 .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-md); margin-top: var(--s-md); font-size: 14px; }
 .card-grid h4 { margin: 0 0 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
 .card details { margin-top: var(--s-sm); }
 .matrix th a { color: var(--body-strong); }
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { margin-left: 18px; border-left: 1px solid var(--hairline); }
+.tree li { position: relative; padding: 4px 0 4px 18px; }
+.tree ul > li::before { content: ""; position: absolute; left: 0; top: 16px; width: 12px; border-top: 1px solid var(--hairline); }
+.tree a { color: var(--ink); font: 600 14px var(--font-mono); text-decoration: none; cursor: pointer; }
+.tree a:hover { text-decoration: underline; }
+.tree .node-info { margin-left: 10px; font-size: 13px; color: var(--muted); }
 .card .table-wrap { border: 0; border-radius: 0; }
-@media (max-width: 720px) { .card-grid { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .card-head { grid-template-columns: 1fr 1fr; } .card-grid { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .tiles { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -143,6 +150,10 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 </section>
 <section>
   <details><summary>タスク別の解決</summary><div class="table-wrap"><table class="matrix" id="matrix"></table></div></details>
+</section>
+<section>
+  <h2>派生</h2>
+  <ul class="tree" id="tree"></ul>
 </section>
 </main>
 <script id="payload" type="application/json">__PAYLOAD__</script>
@@ -186,10 +197,12 @@ function jumpTo(id) {
 
 document.getElementById("meta").textContent = `${data.competition} ・ ${data.generated_at} ・ 実験 ${exps.length} 件`;
 
+// run_scheme は「評価セット:sha|サンドボックス|版|c並列数」。同じ評価セットが並ぶと見分けられないため、並列数を添える
+const schemeLabel = x => { const c = x.split("|").pop(); return x.split(":")[0] + (/^c\d+$/.test(c) ? ` 並列${c.slice(1)}` : ""); };
 function renderSchemes() {
   const box = document.getElementById("schemes");
   if (!schemes.length) { box.innerHTML = '<span class="caption">完了した run はまだない</span>'; return; }
-  box.innerHTML = schemes.map(s => `<button class="chip mono" aria-pressed="${s === current}" data-s="${esc(s)}" title="${esc(s)}">${esc(s.split(":")[0])}</button>`).join("");
+  box.innerHTML = schemes.map(s => `<button class="chip mono" aria-pressed="${s === current}" data-s="${esc(s)}" title="${esc(s)}">${esc(schemeLabel(s))}</button>`).join("");
   box.querySelectorAll("button").forEach(b => b.onclick = () => { current = b.dataset.s; render(); });
 }
 
@@ -210,8 +223,8 @@ function renderTrend() {
   if (chart) chart.destroy();
   const canvas = document.getElementById("trend");
   if (typeof Chart === "undefined") { canvas.replaceWith(Object.assign(document.createElement("div"), { className: "empty-note", textContent: "Chart.js を読み込めなかった" })); return; }
-  const done = exps.filter(e => e.schemes[current]);
-  const order = new Map(exps.map((e, i) => [e.exp_id, i + 1]));
+  const done = exps.filter(e => e.schemes[current]).sort((a, b) => new Date(a.schemes[current].ran_at) - new Date(b.schemes[current].ran_at));
+  const order = new Map(done.map((e, i) => [e.exp_id, i + 1]));
   const text = css("--muted"), grid = css("--hairline");
   const series = { human: css("--series-human"), claude: css("--series-claude") };
   const pts = o => done.filter(e => e.origin === o).map(e => ({ x: order.get(e.exp_id), y: e.schemes[current].rate * 100, exp: e }));
@@ -242,9 +255,9 @@ function renderTrend() {
           label: i => { const s = i.raw.exp.schemes[current]; return `${pct(s.rate)}（${s.resolved}/${s.n}）`; } } },
       },
       scales: {
-        x: { type: "linear", min: 0.5, max: exps.length + 0.5, grid: { color: grid },
+        x: { type: "linear", min: 0.5, max: done.length + 0.5, grid: { color: grid },
           // 端に余白を取るため min を 0.5 にしており、既定の目盛りは半端な位置に立つ。実験ごとの整数位置に置き直す
-          afterBuildTicks: ax => { ax.ticks = exps.map((_, i) => ({ value: i + 1 })); }, ticks: { stepSize: 1, color: text, callback: v => exps[v - 1]?.exp_id ?? "" }, },
+          afterBuildTicks: ax => { ax.ticks = done.map((_, i) => ({ value: i + 1 })); }, ticks: { stepSize: 1, color: text, callback: v => done[v - 1]?.exp_id ?? "" }, },
         y: { min: 0, suggestedMax: 40, grid: { color: grid }, ticks: { color: text, callback: v => v + "%" }, },
       },
       // render() がグラフを作り直すため、移動は Chart.js のイベント処理が終わってから走らせる
@@ -277,15 +290,16 @@ function renderCards() {
     const rate = s ? `<b>${pct(s.rate)}</b> ${s.resolved}/${s.n}` : "<b>—</b>";
     const diff = vs ? `<b class="${vs.delta > 0 ? "good" : vs.delta < 0 ? "bad" : ""}">${vs.delta >= 0 ? "+" : ""}${pct(vs.delta)}</b> p=${vs.p.toFixed(2)}` : "";
     const isBest = s && s.rate === bestRate;
-    const short = c && c.length ? `<span class="dim caption">${esc(c.map(k => k.split(SEP)[1].split(": ").pop()).filter((x, i, a) => a.indexOf(x) === i).join(", "))}</span>` : "";
+    // 構成を変えると項目が大量に並ぶため、一覧では先頭の 3 つだけを出す。全部は開いたときに見える
+    const names = c ? c.map(k => k.split(SEP)[1].split(": ").pop()).filter((x, i, a) => a.indexOf(x) === i) : [];
+    const short = names.length ? `<span class="dim caption">${esc(names.slice(0, 3).join(", "))}${names.length > 3 ? ` ほか ${names.length - 3} 項目` : ""}</span>` : "";
     return `<details class="card" id="exp-${esc(e.exp_id)}">
       <summary><span class="card-head">
         <h3>${marker(e.origin)}${esc(e.exp_id)}</h3>
-        <span class="stat">${rate}${isBest ? '<span class="best">BEST</span>' : ""}</span>
-        ${diff ? `<span class="stat">${diff}</span>` : ""}
-        ${e.lb.public != null ? `<span class="stat">LB <b>${e.lb.public.toFixed(2)}</b></span>` : ""}
-        ${e.failed_runs.length ? `<span class="stat bad">失敗 run ${e.failed_runs.length}</span>` : ""}
-        ${short}
+        <span class="stat"><span class="best"${isBest ? "" : ' style="visibility:hidden"'}>BEST</span>${rate}</span>
+        <span class="stat">${e.parent ? `<span class="mono">← ${esc(e.parent)}</span> ${diff}` : '<span class="dim">基準</span>'}</span>
+        <span class="stat">${e.lb.public != null ? `LB <b>${e.lb.public.toFixed(2)}</b>` : ""}</span>
+        <span>${short}${e.failed_runs.length ? ` <span class="stat bad">失敗 run ${e.failed_runs.length}</span>` : ""}</span>
       </span></summary>
       <div class="body">
       <div class="card-grid">
@@ -294,6 +308,10 @@ function renderCards() {
         <div style="grid-column: 1 / -1"><h4>所見</h4>${esc(e.conclusion) || '<span class="dim">未記入</span>'}</div>
       </div>
       <details><summary>設定</summary>${knobTable(e)}</details>
+      ${Object.entries(e.prompts).map(([n, t]) => {
+        const same = byId[e.parent] && byId[e.parent].prompts[n] === t;
+        return `<details><summary>プロンプト: ${esc(n)}${same ? ' <span class="dim">（親と同じ）</span>' : byId[e.parent] ? ' <span class="tag">変更あり</span>' : ""}</summary><pre>${esc(t)}</pre></details>`;
+      }).join("")}
       </div>
     </details>`;
   }).join("");
@@ -314,7 +332,28 @@ function renderMatrix() {
   table.querySelectorAll("a[data-jump]").forEach(a => a.onclick = ev => { ev.preventDefault(); jumpTo(a.dataset.jump); });
 }
 
-function render() { renderSchemes(); renderTrend(); renderCards(); renderMatrix(); }
+function renderTree() {
+  const children = new Map();
+  for (const e of exps) {
+    const key = e.parent && byId[e.parent] ? e.parent : null;
+    if (!children.has(key)) children.set(key, []);
+    children.get(key).push(e);
+  }
+  const node = e => {
+    const sc = e.schemes[current];
+    const names = changedKeys(e);
+    const what = names === null ? "基準" : [...new Set(names.map(k => k.split(SEP)[1].split(": ").pop()))].slice(0, 3).join(", ");
+    const kids = children.get(e.exp_id) || [];
+    return `<li>${marker(e.origin)}<a data-jump="${esc(e.exp_id)}">${esc(e.exp_id)}</a>`
+      + `<span class="node-info"><b class="mono">${sc ? pct(sc.rate) : "—"}</b> ・ ${esc(what)}</span>`
+      + (kids.length ? `<ul>${kids.map(node).join("")}</ul>` : "") + "</li>";
+  };
+  const tree = document.getElementById("tree");
+  tree.innerHTML = (children.get(null) || []).map(node).join("");
+  tree.querySelectorAll("a[data-jump]").forEach(a => a.onclick = () => jumpTo(a.dataset.jump));
+}
+
+function render() { renderSchemes(); renderTrend(); renderCards(); renderTree(); renderMatrix(); }
 render();
 </script>
 </body>
