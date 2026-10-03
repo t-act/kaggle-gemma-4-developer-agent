@@ -14,6 +14,16 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 
 WHEELHOUSE=vendor/wheelhouse
+# 評価セットの競技データと wheelhouse は、まとめた private データセットから 1 回で取る（scripts/make_data_dataset.sh）。
+# ファイルごとに取ると Kaggle API のレート制限に当たるため。取れなければ従来どおり個別に取る
+DATASET=mototact/g4da-data
+if [ ! -f data/.g4da-dataset ] && uv run --no-project --with kaggle kaggle datasets download "$DATASET" -p data/_dl --unzip; then
+	mkdir -p data vendor
+	tar xf data/_dl/g4da-data.tar -C data
+	tar xf data/_dl/wheelhouse.tar -C vendor
+	rm -rf data/_dl
+	touch data/.g4da-dataset
+fi
 if ! ls "$WHEELHOUSE"/vllm-*.whl >/dev/null 2>&1; then
 	mkdir -p "$WHEELHOUSE"
 	uv run --no-project --with kaggle kaggle datasets download metric/gemma-4-developer-agent-wheelhouse -p "$WHEELHOUSE" --unzip

@@ -85,6 +85,13 @@ def download_files(names, dest):
 
 
 def fetch_per_file(evalset, dest):
+    from src.tasks import required_data_files
+
+    # private データセットから展開済みなら、一覧の取得も含めて API を呼ばない
+    if (Path(dest) / "tasks.jsonl").exists():
+        members = required_data_files(load_evalset(evalset)["instance_ids"])
+        if not missing(members, dest) and (Path(dest) / "wheels").is_dir():
+            return members
     from kaggle.api.kaggle_api_extended import KaggleApi
 
     api = KaggleApi()

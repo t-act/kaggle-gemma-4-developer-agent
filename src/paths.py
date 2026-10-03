@@ -2,6 +2,8 @@ from pathlib import Path
 
 COMPETITION = "gemma-4-developer-agent"
 WHEELHOUSE_DATASET = "metric/gemma-4-developer-agent-wheelhouse"
+# 評価セットに要る競技データと wheelhouse をまとめた private データセット（scripts/make_data_dataset.sh で作る）
+DATA_DATASET = "mototact/g4da-data"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
