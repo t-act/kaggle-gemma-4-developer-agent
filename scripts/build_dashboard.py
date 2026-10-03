@@ -7,7 +7,9 @@ from pathlib import Path
 from src.bundle import agent_knobs, bundle_files, bundle_sha256, file_sha256
 from src.metric import paired_comparison, scheme_summaries
 from src.paths import AGENT_DIR, COMPETITION, DASHBOARD_PATH, EXPERIMENTS_DIR
-from src.results import load_all
+from src.results import load_all, load_records
+from src.tasks import tasks_by_id
+from src.trajectory import CAUSES, end_reason, failure_causes, run_traces
 
 TEMPLATE = Path(__file__).with_name("dashboard_template.html")
 PLACEHOLDER = "__PAYLOAD__"
@@ -54,6 +56,34 @@ def experiment_rows(report):
     return rows
 
 
+
+def failure_analysis(report):
+    """trace が手元にある run ごとに、タスクの終わり方と失敗の原因を並べる。trace は Colab から持ち帰った run にだけある。"""
+    tasks = tasks_by_id()
+    runs = []
+    for path, results, _, _ in report:
+        exp_dir = path.parent
+        for run in results["runs"]:
+            traces = run_traces(exp_dir, run["run_id"]) if run["status"] == "done" else {}
+            if not traces:
+                continue
+            rows = []
+            for rec in load_records(exp_dir, run["run_id"]):
+                trace = traces.get(rec["instance_id"])
+                resolved = rec["regrade_resolved"] if rec["regrade_resolved"] is not None else rec["resolved"]
+                rows.append(
+                    {
+                        "id": rec["instance_id"],
+                        "resolved": bool(resolved),
+                        "end": end_reason(rec),
+                        "secs": round(rec["duration_seconds"] or 0),
+                        "causes": failure_causes(trace, rec, tasks[rec["instance_id"]]) if trace else None,
+                    }
+                )
+            runs.append({"exp_id": results["exp_id"], "run_id": run["run_id"], "rows": rows})
+    return {"causes": {k: {"name": n, "desc": d} for k, (n, d) in CAUSES.items()}, "runs": runs}
+
+
 def main():
     parser = argparse.ArgumentParser(description="experiments/*/results.json を集約して静的 HTML を生成する")
     parser.add_argument("--experiments-dir", type=Path, default=EXPERIMENTS_DIR)
@@ -70,6 +100,7 @@ def main():
         "competition": COMPETITION,
         "generated_at": datetime.now().astimezone().strftime("%Y-%m-%d %H:%M"),
         "experiments": experiment_rows(report),
+        "analysis": failure_analysis(report),
     }
     # </script> を含む文字列で埋め込み先のタグが閉じないよう、</ をエスケープする
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
