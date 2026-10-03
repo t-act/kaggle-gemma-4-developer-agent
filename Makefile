@@ -109,9 +109,9 @@ else
 endif
 
 # make colab-run の進捗（段階、タスク数、残り時間の目安、CU）
-# 提出候補を Kaggle の 4xL4 で逐次に評価し、1 タスクあたりの時間を測る。例: make kaggle-calibrate EXP=expA012
+# 提出候補を Kaggle の 4xL4 で逐次に評価し、1 タスクあたりの時間を測る。例: make kaggle-calibrate EXP=expA012 SET=dev30_v1
 kaggle-calibrate:
-	$(RUN) python scripts/calibrate_kaggle.py push --exp $(EXP) --evalset $(or $(SET),dev30_v1)
+	$(RUN) python scripts/calibrate_kaggle.py push --exp $(EXP) --evalset $(SET)
 
 kaggle-calibrate-fetch:
 	$(RUN) python scripts/calibrate_kaggle.py fetch --exp $(EXP)
