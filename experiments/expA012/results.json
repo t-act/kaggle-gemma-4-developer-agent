@@ -1,0 +1,139 @@
+{
+  "exp_id": "expA012",
+  "origin": "claude",
+  "parent": "expA011",
+  "created_at": "2026-10-03T06:26:27+00:00",
+  "hypothesis": "expA011 で skill の呼び出しの 8/11 が引数の崩れで失敗したのは、プロンプトの例を Python の呼び出しの形で書いたためで、引数の名前と値の箇条書きにすれば呼び出しが通り、skill を使うタスクが増える",
+  "changes": "prompts/system.md の skill の節と SKILL.md の呼び出しの例を、Python の呼び出しの形から引数の名前と値の箇条書きに書き換えた（スクリプトは変えない）",
+  "tags": [
+    "skill",
+    "localization",
+    "no-lora"
+  ],
+  "agent": {
+    "bundle_sha256": "9d6dd5a0af4065fa3afe639dad92a883dfbab6a8126292da12e5cde4ce5e6407",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md",
+      "skills/swe-tools/SKILL.md",
+      "skills/swe-tools/scripts/_common.py",
+      "skills/swe-tools/scripts/find_code.py",
+      "skills/swe-tools/scripts/related_tests.py",
+      "skills/swe-tools/scripts/run_repro.py"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-03T06:26:27+00:00",
+      "finished_at": "2026-10-03T07:11:24+00:00",
+      "wall_time_sec": 2696.3,
+      "git_hash": "6ccdc76",
+      "bundle_sha256": "9d6dd5a0af4065fa3afe639dad92a883dfbab6a8126292da12e5cde4ce5e6407",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/root/.cache/kagglehub/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 123.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 691,
+        "llm_calls": 729,
+        "total_tokens": 0,
+        "agent_seconds_mean": 248.2,
+        "decode_tok_s": 88.6
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 9,
+        "n": 30,
+        "rate": 0.3,
+        "graded_at": "2026-10-03T16:18:25+09:00",
+        "mismatches": [
+          "fastapi_15589",
+          "rich_3006",
+          "rich_3043",
+          "rich_3471",
+          "rich_3506",
+          "rich_3882",
+          "rich_3894",
+          "rich_3905",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（並列 3）で Docker 再採点 9/30（30.0%）、これまでの最高。親の expA011 から 2 勝 1 敗（rich_3043・rich_3471 を解き、rich_3278 を落とした）でノイズと区別できない。呼び出しの例を箇条書きにしたことで run_skill_script の引数の崩れは 0 件（expA011 は 11 回中 8 回）になった。ただし skill を呼んだのは 3 タスク・3 回（find_code 2、related_tests 1）だけで、run_command 367 回・read_file 254 回が中心のまま。解決数の差を skill の効果とは言えない。時間切れ 15 件のうち 4 件は、1 回の生成が 150 秒を超えていた"
+}
