@@ -1,0 +1,137 @@
+{
+  "exp_id": "expA013",
+  "origin": "claude",
+  "parent": "expA012",
+  "created_at": "2026-10-03T07:43:06+00:00",
+  "hypothesis": "expA012 で skill の呼び出しは通るようになったが、使ったのは 3/30 タスクだけだった。最初のツール呼び出しを run_repro か find_code に決めれば、全タスクで skill を使い、場所の特定が速く正確になって時間切れとファイル外しが減る",
+  "changes": "prompts/system.md の skill の節に、最初のツール呼び出しは run_skill_script（症状を起こせれば run_repro、できなければ find_code）にする一文を足し、Locate の再現の指示を python3 -c から run_repro に合わせた",
+  "tags": [
+    "skill",
+    "localization",
+    "no-lora"
+  ],
+  "agent": {
+    "bundle_sha256": "6986cd8a21e3b5e545cb84968f0228041a54c16a174b44ed76df1744c3861f57",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md",
+      "skills/swe-tools/SKILL.md",
+      "skills/swe-tools/scripts/_common.py",
+      "skills/swe-tools/scripts/find_code.py",
+      "skills/swe-tools/scripts/related_tests.py",
+      "skills/swe-tools/scripts/run_repro.py"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-03T07:43:06+00:00",
+      "finished_at": "2026-10-03T08:20:32+00:00",
+      "wall_time_sec": 2245.9,
+      "git_hash": "771a0f5",
+      "bundle_sha256": "6986cd8a21e3b5e545cb84968f0228041a54c16a174b44ed76df1744c3861f57",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 204.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 789,
+        "llm_calls": 882,
+        "total_tokens": 0,
+        "agent_seconds_mean": 200.8,
+        "decode_tok_s": 124.7
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 7,
+        "n": 30,
+        "rate": 0.23333333333333334,
+        "graded_at": "2026-10-03T17:31:47+09:00",
+        "mismatches": [
+          "rich_3006",
+          "rich_3043",
+          "rich_3521",
+          "rich_3882",
+          "rich_3894",
+          "rich_3905",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（並列 3）で Docker 再採点 7/30（23.3%）。親の expA012（9/30）から 1 勝 3 敗（rich_3521 を解き、fastapi_15589・rich_3471・rich_3506 を落とした）。skill の使用は 3→17 タスク、呼び出し 28 回中 27 回成功（find_code 17、run_repro 9、related_tests 1）。最初の一手が skill だったのは 15/30。時間切れは 15→9 件に減り、未解決でも正解のファイルを直した件数は 8/21→12/23 に増えたが、未解決のまま提出したパッチが 5→12 件に増え、解決は増えなかった。場所は当たるが直し方を誤る傾向"
+}
