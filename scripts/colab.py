@@ -332,6 +332,24 @@ def _pad(text, width, right=False):
     return fill + text if right else text + fill
 
 
+def _past_wall_seconds(evalset):
+    """同じ評価セットを並列 3 で回した過去の run の所要時間の中央値。なければ None。
+
+    進捗の速さから残りを割り出すと、重いタスクが前の方にあるときに毎回遅めに外れる。
+    評価セットが同じなら全体の所要時間は run ごとにほぼ揃うため（dev30 で 37〜45 分）、過去の実績から引く。
+    """
+    walls = sorted(
+        r["wall_time_sec"]
+        for path in EXPERIMENTS_DIR.glob(f"*/{RESULTS_FILE}")
+        for r in json.loads(path.read_text())["runs"]
+        if r["status"] == "done"
+        and r.get("wall_time_sec")
+        and f"{r['evalset']['id']}_v{r['evalset']['version']}" == evalset
+        and r["env"]["concurrency"] == 3
+    )
+    return walls[len(walls) // 2] if walls else None
+
+
 def _needs_regrade(exp):
     path = EXPERIMENTS_DIR / exp / RECORDS_DIR
     files = sorted(path.glob("*.jsonl"), key=lambda p: p.stat().st_mtime)
@@ -372,7 +390,12 @@ def status_cmd(args):
             )
             done = f"{prog[0]}/{prog[1]}" if prog else "-"
             elapsed = minutes(prog[2]) if prog else minutes(now - st["started_at"])
-            eta = f"約{minutes(prog[3])}" if prog and prog[3] is not None else "-"
+            past = _past_wall_seconds(st["evalset"]) if prog else None
+            if past is not None:
+                left = past - prog[2]
+                eta = f"約{minutes(left)}" if left > 0 else f"超過{minutes(-left)}"
+            else:
+                eta = f"約{minutes(prog[3])}" if prog and prog[3] is not None else "-"
             row = [exp, state, done, elapsed, eta]
             print("".join(_pad(v, w, r) for v, (_, w, r) in zip(row, cols, strict=True)))
             stale = (now - st["updated_at"]) / 60
