@@ -1,0 +1,5 @@
+origin: claude
+parent: expA003
+hypothesis: "sample のプロンプトを、expA003 の trace の分析（検索の繰り返し、50 行ずつの読み込み、文脈の要約による記憶の喪失、/workspace への再現スクリプト、長い思考）に合わせて書き直すと、時間切れが減って解決数が増える"
+changes: "prompts/system.md を書き直した（ツールごとの目安の秒数による時間配分、grep -rn と 150 行単位の読み込み、/tmp/notes.md へのメモ、最小の修正、python3 -c か対象のテスト 1 つでの確認、/tmp のスクリプト、回数での提出の区切り）"
+tags: [prompt, no-lora]
