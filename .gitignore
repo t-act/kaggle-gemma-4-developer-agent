@@ -23,3 +23,6 @@ kaggle/*/build/
 .env
 kaggle.json
 access_token
+
+# make dashboard の生成物。テンプレートと results.json から毎回作り直す
+dashboard/index.html
