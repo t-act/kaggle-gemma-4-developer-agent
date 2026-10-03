@@ -175,11 +175,12 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
   <div class="table-wrap"><table class="counts" id="causeCounts"></table></div>
 </section>
 <section>
-  <h2>失敗の原因</h2>
+  <details><summary>タスク別の失敗の原因</summary>
   <div class="caption">trace を持ち帰った run の、タスクごとの終わり方と原因。未解決のうち「大きい修正」でないもの（手の届きそうな失敗）を上に、解決したタスクを下に薄く出す。○ の判定は trace からの機械的なもの。</div>
   <div class="filters" id="runs" role="group" aria-label="run"></div>
   <div class="table-wrap"><table class="cause" id="causes"></table></div>
   <ul class="legend" id="legend"></ul>
+</details>
 </section>
 </main>
 <script id="payload" type="application/json">__PAYLOAD__</script>
