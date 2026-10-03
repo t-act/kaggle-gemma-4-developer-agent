@@ -25,7 +25,7 @@ from src.stack import KAGGLE_MODEL_HANDLE
 KERNEL_SLUG = "g4da-calibrate"
 BUILD_DIR = PROJECT_ROOT / "kaggle" / "calibrate" / "build"
 WHEELHOUSE_DATASET = "metric/gemma-4-developer-agent-wheelhouse"
-ACCELERATOR = "NvidiaL4X4"
+ACCELERATOR = "NvidiaL4"
 POLL_SECONDS = 60
 
 SCRIPT = r'''"""{exp_id} を {evalset} で逐次に評価する（scripts/calibrate_kaggle.py が生成）。"""
@@ -44,6 +44,13 @@ def sh(cmd):
     print("+", cmd, flush=True)
     subprocess.run(cmd, shell=True, check=True, cwd=REPO if REPO.exists() else None)
 
+
+# 採点機と同じ 4xL4 でなければ測る意味がないので、セットアップの前に止める
+gpus = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], capture_output=True, text=True).stdout.split("\n")
+gpus = [g for g in gpus if g.strip()]
+print("GPU:", gpus, flush=True)
+if len(gpus) != 4 or not all("L4" in g for g in gpus):
+    sys.exit(f"4xL4 ではない: {{gpus}}")
 
 Path("/tmp/repo.bundle").write_bytes(base64.b64decode(BUNDLE))
 subprocess.run(["git", "clone", "-q", "-b", "main", "/tmp/repo.bundle", str(REPO)], check=True)
