@@ -122,7 +122,7 @@ def main():
             members = fetch_per_file(args.evalset, DATA_DIR)
         # G4 を複数台で同時に回すと、ファイルごとの取得がレート制限を超えることがある。待っても通らなければ、
         # API 1 回で済む全体の zip に切り替える。止めると確保済みの G4 の時間が無駄になるため
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             if "429" not in str(e):
                 raise
             print("レート制限が続くため、全体の zip に切り替える", flush=True)
