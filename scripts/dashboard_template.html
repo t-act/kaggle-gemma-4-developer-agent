@@ -136,8 +136,6 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .warn code { font: 12px var(--font-mono); background: var(--surface-soft); border: 1px solid var(--hairline); border-radius: var(--r-sm); padding: 1px 6px; }
 .findings { margin: 4px 0 0; padding-left: 1.2em; font-size: 14px; }
 .findings li { margin: 2px 0; }
-.recent-item { margin-bottom: var(--s-md); }
-.recent-item a { color: var(--ink); font: 600 15px var(--font-mono); text-decoration: none; cursor: pointer; }
 .card .table-wrap { border: 0; border-radius: 0; }
 @media (max-width: 720px) { .card-head { grid-template-columns: 1fr 1fr; } .card-grid { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .tiles { grid-template-columns: 1fr; } }
@@ -161,10 +159,6 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
   <div class="caption" id="meta"></div>
 </header>
 <div class="filters" id="schemes" role="group" aria-label="評価条件"></div>
-<section>
-  <h2>最近の結果</h2>
-  <div id="recent"></div>
-</section>
 <section>
   <h2>解決率の推移</h2>
   <div class="chart-box"><canvas id="trend"></canvas></div>
@@ -397,22 +391,7 @@ function findings(text, skipScore) {
   return shown.length ? `<ul class="findings">${shown.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
 }
 
-// 最近の結果: 所見のある実験を、評価を回した日時の新しい順に 3 件
-function renderRecent() {
-  const ranAt = e => Math.max(0, ...Object.values(e.schemes).map(s => new Date(s.ran_at).getTime()));
-  const items = exps.filter(e => e.conclusion && Object.keys(e.schemes).length).sort((a, b) => ranAt(b) - ranAt(a)).slice(0, 3);
-  const box = document.getElementById("recent");
-  box.innerHTML = items.map(e => {
-    const sc = e.schemes[current], vs = e.vs_parent[current];
-    const head = `${marker(e.origin)}<a data-jump="${esc(e.exp_id)}">${esc(e.exp_id)}</a>`
-      + (sc ? ` <span class="stat"><b>${pct(sc.rate)}</b> ${sc.resolved}/${sc.n}</span>` : "")
-      + (vs ? ` <span class="stat">← ${esc(e.parent)} <b class="${vs.delta > 0 ? "good" : vs.delta < 0 ? "bad" : ""}">${vs.delta >= 0 ? "+" : ""}${pct(vs.delta)}</b></span>` : "");
-    return `<div class="recent-item">${head}${findings(e.conclusion, true)}</div>`;
-  }).join("") || '<span class="dim">所見のある実験はまだない</span>';
-  box.querySelectorAll("a[data-jump]").forEach(a => a.onclick = () => jumpTo(a.dataset.jump));
-}
-
-function render() { renderSchemes(); renderTrend(); renderRecent(); renderCards(); renderTree(); renderMatrix(); }
+function render() { renderSchemes(); renderTrend(); renderCards(); renderTree(); renderMatrix(); }
 render();
 
 const analysis = data.analysis || {causes: {}, runs: []};
