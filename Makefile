@@ -110,7 +110,7 @@ endif
 
 # make colab-run の進捗（段階、タスク数、残り時間の目安、CU）
 colab-status:
-	@$(RUN) python scripts/colab.py status
+	@$(RUN) python scripts/colab.py status $(if $(ALL),--all)
 
 # つないでいるだけで CU を消費するため、評価が終わったら止める
 colab-down:

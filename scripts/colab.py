@@ -14,12 +14,14 @@ Kaggle のトークンは、setup がトークンを待っている間に人が
 
 import argparse
 import json
+import re
 import shlex
 import subprocess
 import sys
 import tarfile
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 
 from src.evalsets import load_evalset
@@ -147,7 +149,10 @@ def eval_progress(exp, total, session):
         done = int(out.split("COUNT ", 1)[1].split()[0]) if "COUNT " in out else 0
         eta = f"、残り約 {minutes(elapsed / done * (total - done))}" if done else ""
         line = f"[{exp}] 評価中 {done}/{total}、経過 {minutes(elapsed)}{eta}"
-        status = write_status(phase="eval", current=exp, progress=line)
+        eta_sec = elapsed / done * (total - done) if done else None
+        status = write_status(
+            phase="eval", current=exp, progress=line, done=done, total=total, eval_elapsed=elapsed, eta=eta_sec
+        )
         status["exps"][exp] = f"評価中 {done}/{total}"
         write_status(exps=status["exps"])
         print(f"[progress] {line}", flush=True)
@@ -302,26 +307,94 @@ def run(args):
         notify(f"Colab {args.session} の評価が終わった", summary)
 
 
+# G4 は確保しているだけで約 9 CU/時を消費する（Colab の usage の実測）。残高があと何時間もつかの見積もりに使う
+G4_CU_PER_HOUR = 9
+# 進捗の記録がこれより長く更新されていなければ、接続が切れたか止まった疑いがある
+STALE_MINUTES = 10
+PROGRESS_RE = re.compile(r"評価中 (\d+)/(\d+)、経過 (\d+) 分(?:、残り約 (\d+) 分)?")
+
+
+def _progress(st):
+    """(done, total, 経過秒, 残り秒)。構造化した値がない古い記録は、進捗の文から読む。"""
+    if "done" in st:
+        return st["done"], st["total"], st["eval_elapsed"], st.get("eta")
+    m = PROGRESS_RE.search(st.get("progress", ""))
+    if not m:
+        return None
+    done, total, elapsed, eta = m.groups()
+    return int(done), int(total), int(elapsed) * 60, int(eta) * 60 if eta else None
+
+
+def _pad(text, width, right=False):
+    """全角を 2 桁と数えて揃える。端末では和文が 2 桁を占め、str の幅指定では列がずれるため。"""
+    w = sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in text)
+    fill = " " * max(0, width - w)
+    return fill + text if right else text + fill
+
+
+def _needs_regrade(exp):
+    path = EXPERIMENTS_DIR / exp / RECORDS_DIR
+    files = sorted(path.glob("*.jsonl"), key=lambda p: p.stat().st_mtime)
+    if not files:
+        return False
+    rows = [json.loads(line) for line in files[-1].read_text().splitlines() if line.strip()]
+    return any(r.get("regrade_resolved") is None for r in rows)
+
+
 def status_cmd(args):
     paths = sorted(STATUS_DIR.glob("status*.json"))
     if not paths:
         sys.exit("run の記録がない")
-    balance = cu_balance()
+    now = time.time()
+    active, stopped = [], []
     for path in paths:
         st = json.loads(path.read_text())
-        session = path.stem.removeprefix("status-") if path.stem != "status" else SESSION
-        print(
-            f"[{session}] 段階: {st['phase']}  開始から {minutes(time.time() - st['started_at'])}  評価セット {st['evalset']}"
-        )
-        print(f"  {st.get('progress', '')}")
-        for exp, state in st["exps"].items():
-            print(f"  {exp}: {state}")
-        end = st.get("balance_end")
-        if end is not None and st.get("balance_start") is not None:
-            print(f"  CU: 消費 {st['balance_start'] - end:.1f}")
-        print(f"  最終更新 {minutes(time.time() - st['updated_at'])}前")
+        st["session"] = path.stem.removeprefix("status-") if path.stem != "status" else SESSION
+        (stopped if st["phase"] == "stopped" else active).append(st)
+
+    balance = cu_balance()
+    head = f"評価中 {len(active)} 台"
     if balance is not None:
-        print(f"CU の残高 {balance:.1f}（全セッション合計の消費は残高の減りで見る）")
+        rate = len(active) * G4_CU_PER_HOUR
+        head += f" ・ CU 残高 {balance:.1f}"
+        if rate:
+            head += f"（{len(active)} 台で約 {rate} CU/時 → 約 {balance / rate:.1f} 時間）"
+    print(head)
+
+    if active:
+        cols = [("実験", 10, False), ("状態", 14, False), ("進捗", 7, True), ("経過", 8, True), ("残り", 10, True)]
+        print("\n" + "".join(_pad(t, w, r) for t, w, r in cols))
+        for st in sorted(active, key=lambda x: x["started_at"]):
+            exp = st.get("current") or next(iter(st["exps"]))
+            prog = _progress(st) if st["phase"] == "eval" else None
+            state = {"up": "確保中", "token": "トークン待ち", "setup": "セットアップ", "eval": "評価中"}.get(
+                st["phase"], st["phase"]
+            )
+            done = f"{prog[0]}/{prog[1]}" if prog else "-"
+            elapsed = minutes(prog[2]) if prog else minutes(now - st["started_at"])
+            eta = f"約{minutes(prog[3])}" if prog and prog[3] is not None else "-"
+            row = [exp, state, done, elapsed, eta]
+            print("".join(_pad(v, w, r) for v, (_, w, r) in zip(row, cols, strict=True)))
+            stale = (now - st["updated_at"]) / 60
+            if stale > STALE_MINUTES:
+                print(f"  ⚠ {st['session']} の記録が {stale:.0f} 分更新されていない。colab sessions で確かめる")
+
+    if stopped:
+        exps = [e for st in stopped for e in st["exps"]]
+        pending = [e for e in exps if _needs_regrade(e)]
+        line = f"\n停止済み {len(stopped)} 台"
+        print(line + (f"（要 regrade: {' '.join(pending)}）" if pending else ""))
+        failed = [f"{e}: {v}" for st in stopped for e, v in st["exps"].items() if not v.startswith("完了")]
+        for f in failed:
+            print(f"  ⚠ {f}")
+        if args.all:
+            for st in sorted(stopped, key=lambda x: x["started_at"]):
+                used = st.get("balance_start", 0) - st["balance_end"] if st.get("balance_end") is not None else None
+                for exp, v in st["exps"].items():
+                    cu = f"CU {used:.1f}" if used is not None else ""
+                    # 状態の文は評価の直後に書いたもので、regrade の有無は今の records で判断する
+                    v = v.replace("（要 regrade）", "")
+                    print(f"  {_pad(exp, 10)}{v}{'（要 regrade）' if _needs_regrade(exp) else ''}  {cu}")
 
 
 def main():
@@ -349,7 +422,8 @@ def main():
     p.add_argument("--time-scale", type=float, default=1.0)
     p.add_argument("--kv-cache-dtype")
     p.add_argument("--timeout-minutes", type=int, default=240)
-    sub.add_parser("status")
+    p = sub.add_parser("status")
+    p.add_argument("--all", action="store_true", help="停止済みの実験ごとの結果と CU も出す")
     args = parser.parse_args()
     global STATUS_PATH
     STATUS_PATH = STATUS_DIR / f"status-{args.session}.json"
