@@ -33,6 +33,7 @@
 - 評価セット: 公式画像のままでは sound が 39 件（rich 38、fastapi 1）。欠けたテスト依存を足した overlay 画像で 47 件（rich 38、fastapi 9）。requests は pytest-httpbin を足すと gold は通るが空パッチでも通るものがあり、sound は 0。fastapi の大半は、公開 wheel の starlette の最新版（1.6.0）が古い fastapi と合わずに落ちる
 - dev30_v1 = fastapi 6 + rich 24、holdout_v1 = fastapi 3 + rich 14（seed 0）。dev30 のうち 9 件は 2025-01 より前の issue で、モデルが答えを覚えている可能性がある
 - Colab の subprocess 採点はテスト依存を入れず、Colab の venv のパッケージでテストを走らせる。採否には Mac の Docker（overlay）での再採点を使う
+- Kaggle ノートブックで選べる accelerator は GPU T4×2 と TPU v5e-8 だけで、4×L4 は使えない（2026-10-03、ブラウザの設定で確認）。API で NvidiaL4X4・NvidiaL4 を指定しても、何も言わずに T4×2 に置き換わる。T4 は bfloat16 を使えず、31B の vLLM が起動しない。採点機の時間は Kaggle では測れない
 
 ## 仮説
 
