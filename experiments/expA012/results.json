@@ -131,9 +131,9 @@
     }
   ],
   "lb": {
-    "public": null,
+    "public": 0.13,
     "private": null,
-    "submitted_at": null
+    "submitted_at": "2026-10-03 09:40:41.883000"
   },
   "conclusion": "dev30_v1（並列 3）で Docker 再採点 9/30（30.0%）、これまでの最高。親の expA011 から 2 勝 1 敗（rich_3043・rich_3471 を解き、rich_3278 を落とした）でノイズと区別できない。呼び出しの例を箇条書きにしたことで run_skill_script の引数の崩れは 0 件（expA011 は 11 回中 8 回）になった。ただし skill を呼んだのは 3 タスク・3 回（find_code 2、related_tests 1）だけで、run_command 367 回・read_file 254 回が中心のまま。解決数の差を skill の効果とは言えない。時間切れ 15 件のうち 4 件は、1 回の生成が 150 秒を超えていた"
 }
