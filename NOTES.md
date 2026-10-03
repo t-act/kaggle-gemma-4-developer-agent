@@ -75,6 +75,7 @@
 
 Claude Code の改善案。採否は人間が判断する。
 
+- 1 回の生成の長さを抑える（親 expA012、sampling だけ変える）: max_output_tokens を 8192 から 4096 にする。expA010〜012 で毎回 3〜4 タスクが、1 回の生成に 150 秒以上（4.5 分の予算の半分超）を使って時間切れになっている。thinking_budget は 1024 なので、通常の応答は 4096 に収まる。長いファイルを write_file で書き直す応答は切れるおそれがある
 - expA011 の skill を使わせ直す（親 expA011 から 1 点だけ変える）: プロンプトの例を Python の呼び出しの形ではなく、引数の名前と値の箇条書き（skill_name: swe-tools、file_path: scripts/find_code.py、args: ["名前"]）にする。崩れた 8 回はすべて引数の区切りが壊れたもので、まず呼び出しが通るかを確かめる。通ってから、run_repro を最初の一手に指定する案を別の実験にする
 - 呼び出しの崩れが直らないなら、skill をやめ、同じ処理を run_command で叩ける形（`python3 /tmp/find_code.py` を最初に書き出す）にする案もある。ただしスクリプトを毎回プロンプトに載せるため文脈を食う
 - `max_output_tokens` を 16384 から 8192 に下げる。プロンプトが 16k tokens を超えると vLLM が要求を拒否するため。thinking_budget との兼ね合いがあるので、単独の実験で確かめる
