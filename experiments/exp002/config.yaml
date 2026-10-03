@@ -1,0 +1,5 @@
+origin: human
+parent: expA013
+hypothesis: "expA013 で正しいファイルを直したのに解けなかった例に、周りのコードと違うやり方で直したものがある（fastapi_14258 は raise FastAPIError、正解はすぐ下と同じ assert）。同じ関数や近くのコードのやり方に合わせさせれば、隠しテストが期待する形に近づき解決数が増える"
+changes: "prompts/system.md の Fix の節に、同じ関数や近くのコードのやり方（assert、既存の例外の型・補助関数・名前）に合わせる指示を 1 つ足した"
+tags: [prompt, fix, no-lora]

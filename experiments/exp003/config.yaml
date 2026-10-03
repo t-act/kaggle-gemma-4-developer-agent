@@ -1,0 +1,5 @@
+origin: human
+parent: expA013
+hypothesis: "expA013 は最初のツール呼び出しを skill にするよう指示したが、30 タスク中 15 タスクは最初に run_command を呼び、13 タスクは skill を一度も呼ばなかった。skill より前に他のツールを呼ぶことをはっきり禁じれば、全タスクで最初に skill を使い、場所の特定が速く正確になって解決数が増える"
+changes: "prompts/system.md の skill の節で、run_skill_script より前に run_command・read_file・get_status など他のツールを呼ぶこと（ls・grep・cat での下見を含む）をはっきり禁じた"
+tags: [skill, localization, no-lora]
