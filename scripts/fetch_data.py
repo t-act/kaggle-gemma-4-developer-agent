@@ -118,12 +118,20 @@ def main():
 
     DATA_DIR.mkdir(exist_ok=True)
     if args.mode == "files":
-        members = fetch_per_file(args.evalset, DATA_DIR)
-        still = missing(members, DATA_DIR)
-        if still:
-            sys.exit(f"取得しても足りない: {still[:5]}")
-        print(f"{args.evalset} に要る競技データは揃っている（{len(members)} 個）")
-        return
+        try:
+            members = fetch_per_file(args.evalset, DATA_DIR)
+        # G4 を複数台で同時に回すと、ファイルごとの取得がレート制限を超えることがある。待っても通らなければ、
+        # API 1 回で済む全体の zip に切り替える。止めると確保済みの G4 の時間が無駄になるため
+        except Exception as e:  # noqa: BLE001
+            if "429" not in str(e):
+                raise
+            print("レート制限が続くため、全体の zip に切り替える", flush=True)
+        else:
+            still = missing(members, DATA_DIR)
+            if still:
+                sys.exit(f"取得しても足りない: {still[:5]}")
+            print(f"{args.evalset} に要る競技データは揃っている（{len(members)} 個）")
+            return
     zip_path = args.zip or DATA_DIR / f"{COMPETITION}.zip"
     # tasks.jsonl がないと評価セットのタスクの base_commit を引けないため、まず共通部分を揃える
     if missing(COMMON_MEMBERS, DATA_DIR) and not zip_path.exists():
