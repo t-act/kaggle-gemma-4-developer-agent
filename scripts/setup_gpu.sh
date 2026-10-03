@@ -19,8 +19,16 @@ WHEELHOUSE=vendor/wheelhouse
 DATASET=mototact/g4da-data
 if [ ! -f data/.g4da-dataset ] && uv run --no-project --with kaggle kaggle datasets download "$DATASET" -p data/_dl --unzip; then
 	mkdir -p data vendor
-	tar xf data/_dl/g4da-data.tar -C data
-	tar xf data/_dl/wheelhouse.tar -C vendor
+	# Kaggle は上げた tar を展開して保存するため、tar のまま届くとは限らない。両方の形を受ける
+	find data/_dl -name '._*' -delete
+	if [ -f data/_dl/g4da-data.tar ]; then
+		tar xf data/_dl/g4da-data.tar -C data
+		tar xf data/_dl/wheelhouse.tar -C vendor
+	else
+		cp -a data/_dl/g4da-data/. data/
+		mkdir -p "$WHEELHOUSE"
+		find data/_dl -path data/_dl/g4da-data -prune -o -name '*.whl' -exec mv {} "$WHEELHOUSE"/ \;
+	fi
 	rm -rf data/_dl
 	touch data/.g4da-dataset
 fi
