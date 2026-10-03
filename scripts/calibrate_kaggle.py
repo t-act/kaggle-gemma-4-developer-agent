@@ -91,7 +91,21 @@ def username():
 
 def push(args):
     status = subprocess.run(
-        ["git", "status", "--porcelain"], capture_output=True, text=True, check=True, cwd=PROJECT_ROOT
+        [
+            "git",
+            "status",
+            "--porcelain",
+            "--",
+            "src",
+            "scripts",
+            "pyproject.toml",
+            "uv.lock",
+            f"experiments/{args.exp}/agent",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=PROJECT_ROOT,
     ).stdout
     if status.strip():
         sys.exit("未コミットの変更がある。コミットしてから push する（ノートには main の HEAD を送る）")
