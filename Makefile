@@ -18,7 +18,7 @@ BACKEND ?= docker
 PROFILE ?= public
 
 .PHONY: setup wheelhouse-harness wheelhouse data data-subset model setup-gpu image new bundle eval regrade \
-	controls evalset repeats validate dashboard test submit submissions sync-lb overlay colab-up colab-setup colab-eval colab-down colab-run colab-status
+	controls evalset repeats validate dashboard test submit submissions sync-lb overlay colab-up colab-setup colab-eval colab-down colab-run colab-status kaggle-calibrate kaggle-calibrate-fetch
 
 # Mac の開発環境。公式 wheel のうちハーネスの 3 つだけを vendor/ に置いてから uv sync する
 setup: wheelhouse-harness
@@ -109,6 +109,13 @@ else
 endif
 
 # make colab-run の進捗（段階、タスク数、残り時間の目安、CU）
+# 提出候補を Kaggle の 4xL4 で逐次に評価し、1 タスクあたりの時間を測る。例: make kaggle-calibrate EXP=expA012
+kaggle-calibrate:
+	$(RUN) python scripts/calibrate_kaggle.py push --exp $(EXP) --evalset $(or $(SET),dev30_v1)
+
+kaggle-calibrate-fetch:
+	$(RUN) python scripts/calibrate_kaggle.py fetch --exp $(EXP)
+
 colab-status:
 	@$(RUN) python scripts/colab.py status $(if $(ALL),--all)
 
