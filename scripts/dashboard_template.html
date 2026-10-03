@@ -134,7 +134,6 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .card .table-wrap { border: 0; border-radius: 0; }
 @media (max-width: 720px) { .card-head { grid-template-columns: 1fr 1fr; } .card-grid { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .tiles { grid-template-columns: 1fr; } }
-.tabs { display: flex; gap: 6px; margin-top: var(--s-md); }
 .cause td, .cause th { padding: 5px 8px; font-size: 13px; text-align: center; white-space: nowrap; }
 .cause td.l, .cause th.l { text-align: left; }
 .cause tr.solved td { color: var(--muted-soft); }
@@ -150,12 +149,7 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 <header>
   <h1>Exp Dashboard</h1>
   <div class="caption" id="meta"></div>
-  <div class="tabs" role="tablist">
-    <button class="chip" role="tab" aria-pressed="true" data-tab="tab-exp">実験</button>
-    <button class="chip" role="tab" aria-pressed="false" data-tab="tab-analysis">失敗の分析</button>
-  </div>
 </header>
-<div id="tab-exp">
 <div class="filters" id="schemes" role="group" aria-label="評価条件"></div>
 <section>
   <h2>解決率の推移</h2>
@@ -173,8 +167,6 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
   <h2>派生</h2>
   <ul class="tree" id="tree"></ul>
 </section>
-</div>
-<div id="tab-analysis" hidden>
 <section>
   <h2>実験ごとの比較</h2>
   <div class="caption">原因ごとに、未解決タスクのうち当てはまった件数を run ごとに並べる。「解決」は多いほど良く、原因は少ないほど良い。原因のボタンで表示を絞れる。</div>
@@ -189,7 +181,6 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
   <div class="table-wrap"><table class="cause" id="causes"></table></div>
   <ul class="legend" id="legend"></ul>
 </section>
-</div>
 </main>
 <script id="payload" type="application/json">__PAYLOAD__</script>
 <script>
@@ -197,7 +188,7 @@ const data = JSON.parse(document.getElementById("payload").textContent);
 const exps = [...data.experiments].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 const byId = Object.fromEntries(exps.map(e => [e.exp_id, e]));
 // smoke は疎通の確認用で比較に使わないため、表示しない
-const schemes = [...new Set(exps.flatMap(e => Object.keys(e.schemes)))].filter(x => !x.startsWith("smoke")).sort();
+const schemes = [...new Set(exps.flatMap(e => Object.keys(e.schemes)))].filter(x => !x.startsWith("smoke") && !x.endsWith("|c1")).sort();
 const count = x => exps.filter(e => e.schemes[x]).length;
 let current = schemes.reduce((a, x) => (a === null || count(x) > count(a) ? x : a), null);
 const pct = x => (x * 100).toFixed(1) + "%";
@@ -412,10 +403,6 @@ function renderAnalysis() {
   table.innerHTML = head + `<tbody>${failed.map(line).join("")}${solved.map(r => line(r)).join("")}</tbody>` + total;
   document.getElementById("legend").innerHTML = keys.map(k => `<li><b>${esc(analysis.causes[k].name)}</b>: ${esc(analysis.causes[k].desc)}</li>`).join("");
 }
-document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
-  document.querySelectorAll("[data-tab]").forEach(x => { x.setAttribute("aria-pressed", x === b); document.getElementById(x.dataset.tab).hidden = x !== b; });
-  if (b.dataset.tab === "tab-analysis") renderCauseCompare();
-});
 renderAnalysis();
 
 const RESOLVED = "__resolved";
