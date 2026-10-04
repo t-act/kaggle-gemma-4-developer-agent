@@ -274,6 +274,11 @@ def evaluate(args):
     local_results = EXPERIMENTS_DIR / args.exp / RESULTS_FILE
     if local_results.exists():
         colab("upload", "-s", args.session, str(local_results), f"{REMOTE_REPO}/experiments/{args.exp}/{RESULTS_FILE}")
+    # adapters/ は gitignore で git bundle に入らないため、別に送る
+    adapters_dir = EXPERIMENTS_DIR / args.exp / "agent" / "adapters"
+    for f in sorted(p for p in adapters_dir.rglob("*") if p.is_file()) if adapters_dir.is_dir() else []:
+        rel = f.relative_to(PROJECT_ROOT)
+        upload_large(f, f"{REMOTE_REPO}/{rel}", args.session)
     start_background(
         f"cd {REMOTE_REPO} && uv run --no-sync python scripts/eval.py {flags}", "/content/eval.log", args.session
     )
