@@ -432,11 +432,16 @@ def status_cmd(args):
         cols = [("実験", 10, False), ("状態", 14, False), ("進捗", 7, True), ("経過", 8, True), ("残り", 10, True)]
         print("\n" + "".join(_pad(t, w, r) for t, w, r in cols))
         for st in sorted(active, key=lambda x: x["started_at"]):
-            exp = st.get("current") or next(iter(st["exps"]))
+            # script（LoRA の確認など）は実験を持たないので、セッション名を出す
+            exp = st.get("current") or next(iter(st["exps"]), None) or st.get("session", "script")
             prog = _progress(st) if st["phase"] == "eval" else None
-            state = {"up": "確保中", "token": "トークン待ち", "setup": "セットアップ", "eval": "評価中"}.get(
-                st["phase"], st["phase"]
-            )
+            state = {
+                "up": "確保中",
+                "token": "トークン待ち",
+                "setup": "セットアップ",
+                "eval": "評価中",
+                "script": "スクリプト",
+            }.get(st["phase"], st["phase"])
             done = f"{prog[0]}/{prog[1]}" if prog else "-"
             elapsed = minutes(prog[2]) if prog else minutes(now - st["started_at"])
             past = _past_wall_seconds(st["evalset"]) if prog else None
