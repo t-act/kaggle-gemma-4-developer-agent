@@ -13,9 +13,11 @@ Kaggle のトークンは、setup がトークンを待っている間に人が
 """
 
 import argparse
+import gzip
 import json
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -331,6 +333,34 @@ def run(args):
         notify(f"Colab {args.session} の評価が終わった", summary)
 
 
+# colab upload は大きなファイル（130MB の学習データ）で失敗したため、圧縮して小分けに送り、VM で組み立てる
+UPLOAD_PART_BYTES = 8 * 2**20
+
+
+def upload_large(local, remote, session):
+    remote_dir = str(Path(remote).parent)
+    remote_shell(f"mkdir -p {shlex.quote(remote_dir)}", session)
+    if local.stat().st_size <= UPLOAD_PART_BYTES:
+        colab("upload", "-s", session, str(local), remote)
+        return
+    with tempfile.TemporaryDirectory() as td:
+        packed = Path(td) / (local.name + ".gz")
+        with local.open("rb") as src, gzip.open(packed, "wb") as dst:
+            shutil.copyfileobj(src, dst)
+        data = packed.read_bytes()
+        parts = []
+        for i in range(0, len(data), UPLOAD_PART_BYTES):
+            part = Path(td) / f"part{i // UPLOAD_PART_BYTES:04d}"
+            part.write_bytes(data[i : i + UPLOAD_PART_BYTES])
+            colab("upload", "-s", session, str(part), f"{remote_dir}/.{local.name}.{part.name}")
+            parts.append(f"{remote_dir}/.{local.name}.{part.name}")
+    remote_shell(
+        f"cat {' '.join(shlex.quote(x) for x in parts)} | gunzip > {shlex.quote(remote)} && rm -f {' '.join(shlex.quote(x) for x in parts)}",
+        session,
+    )
+    print(f"{local.name} を {len(parts)} 個に分けて送った", flush=True)
+
+
 def script(args):
     """確保 → セットアップ → VM で scripts/ のスクリプトを 1 本走らせる → 出力を持ち帰る → 必ず停止。評価以外の確認（LoRA の配線など）に使う。"""
     STATUS_PATH.unlink(missing_ok=True)
@@ -340,8 +370,7 @@ def script(args):
         write_status(phase="token", progress="Kaggle のトークンを待っている")
         setup(args)
         for rel in args.upload:
-            remote_shell(f"mkdir -p {shlex.quote(str(Path(REMOTE_REPO, rel).parent))}", args.session)
-            colab("upload", "-s", args.session, str(PROJECT_ROOT / rel), f"{REMOTE_REPO}/{rel}")
+            upload_large(PROJECT_ROOT / rel, f"{REMOTE_REPO}/{rel}", args.session)
         write_status(phase="script", progress=args.script)
         start_background(
             f"cd {REMOTE_REPO} && uv run --no-sync python {shlex.quote(args.script)} {args.args}",
