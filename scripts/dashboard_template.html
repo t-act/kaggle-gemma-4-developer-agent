@@ -151,6 +151,12 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .counts a { color: var(--ink); }
 .counts .delta { font-size: 11px; margin-left: 4px; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.small-multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-sm); margin-top: var(--s-md); }
+.sm { background: var(--surface-soft); border-radius: var(--r-lg); padding: var(--s-sm) var(--s-sm) 4px; }
+.sm h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--body-strong); display: flex; justify-content: space-between; gap: 8px; }
+.sm h3 span { font-weight: 400; color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
+.sm-box { position: relative; height: 120px; }
+.sm-group { grid-column: 1 / -1; font-size: 13px; color: var(--muted); margin-top: 4px; }
 .cause-charts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-md); margin-top: var(--s-md); }
 .cause-charts h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--body-strong); }
 .bar-box { height: 280px; }
@@ -182,10 +188,12 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
   <ul class="tree" id="tree"></ul>
 </section>
 <section>
-  <h2>タスク失敗原因</h2>
-  <div class="table-wrap"><table class="counts" id="causeCounts"></table></div>
+  <h2>失敗の傾向の推移</h2>
+  <div class="caption">trace のある run について、終わり方と未解決の原因の件数を実験の順に並べる。横軸は解決率の推移と同じ通し番号。点を押すと、下の「タスク別の失敗の原因」がその run に切り替わる。破線は全 run の平均。</div>
+  <div class="small-multiples" id="overview"></div>
+  <details><summary>表で見る</summary><div class="table-wrap"><table class="counts" id="causeCounts"></table></div></details>
 </section>
-<section>
+<section id="runAnalysis">
   <h2>タスク別の失敗の原因</h2>
   <div class="caption">選んだ run のタスクを、終わり方と未解決の原因で数える。灰色は親の実験の最新の run。棒に乗せるとタスク名が出る。原因の判定は trace からの機械的なもので、1 タスクに複数つくことがある。</div>
   <div class="filters"><label class="caption" for="runSelect">run</label><select id="runSelect" class="run-select"></select></div>
@@ -399,7 +407,9 @@ function findings(text, skipScore) {
   return shown.length ? `<ul class="findings">${shown.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
 }
 
-function render() { renderSchemes(); renderTrend(); renderCards(); renderTree(); renderMatrix(); }
+// analysis はこの後で定義するため、失敗の傾向は定義が済んでから描く（var は巻き上げで初回は undefined）
+var overviewReady = false;
+function render() { renderSchemes(); renderTrend(); renderCards(); renderTree(); renderMatrix(); if (overviewReady) renderOverview(); }
 render();
 
 const analysis = data.analysis || {causes: {}, runs: []};
@@ -442,7 +452,7 @@ function renderAnalysis() {
   const table = document.getElementById("causes");
   if (currentRun === null) { select.replaceWith(Object.assign(document.createElement("span"), { className: "caption", textContent: "trace のある run はまだない" })); return; }
   select.innerHTML = analysis.runs.map((r, i) => [r, i]).reverse().map(([r, i]) => `<option value="${i}"${i === currentRun ? " selected" : ""}>${esc(r.exp_id)}${byId[r.exp_id]?.title ? `（${esc(byId[r.exp_id].title)}）` : ""} ${esc(r.run_id)}</option>`).join("");
-  select.onchange = () => { currentRun = +select.value; renderAnalysis(); };
+  select.onchange = () => { currentRun = +select.value; renderAnalysis(); renderOverview(); };
   const run = analysis.runs[currentRun], parent = parentRunOf(run);
   const keys = Object.keys(analysis.causes);
   const byEnd = rows => END_ORDER.map(k => rows.filter(r => endOf(r) === k).map(r => r.id));
@@ -493,6 +503,78 @@ function renderCauseCompare() {
   document.querySelectorAll("#causeCounts a[data-jump]").forEach(a => a.onclick = ev => { ev.preventDefault(); jumpTo(a.dataset.jump); });
 }
 renderCauseCompare();
+
+// 解決率の推移と同じ形の小さな折れ線を、終わり方と原因ごとに並べる。比較は同じ評価条件の run だけで行う
+const overviewCharts = [];
+function overviewRuns() {
+  const done = exps.filter(e => e.schemes[current]).sort((a, b) => new Date(a.schemes[current].ran_at) - new Date(b.schemes[current].ran_at));
+  const pts = [];
+  done.forEach((e, i) => {
+    const ids = new Set(e.schemes[current].run_ids);
+    // 同じ条件で複数回まわした実験は、最新の run を代表にする
+    const idx = analysis.runs.map((r, j) => [r, j]).filter(([r]) => r.exp_id === e.exp_id && ids.has(r.run_id)).map(([, j]) => j).pop();
+    if (idx !== undefined) pts.push({ x: i + 1, exp: e, runIndex: idx, run: analysis.runs[idx] });
+  });
+  return { n: done.length, pts };
+}
+function renderOverview() {
+  overviewCharts.splice(0).forEach(c => c.destroy());
+  const box = document.getElementById("overview");
+  const { n, pts } = overviewRuns();
+  if (!pts.length || typeof Chart === "undefined") { box.innerHTML = '<div class="empty-note">この条件で trace のある run はない</div>'; return; }
+  const keys = Object.keys(analysis.causes);
+  const metrics = [
+    ["終わり方", END_ORDER.map(k => [endLabel(k), r => r.rows.filter(x => endOf(x) === k).length])],
+    ["未解決の原因", keys.map(k => [analysis.causes[k].name, r => r.rows.filter(x => !x.resolved && x.causes?.[k]).length])],
+  ];
+  const text = css("--muted"), grid = css("--hairline"), ink = css("--ink");
+  const series = { human: css("--series-human"), claude: css("--series-claude") };
+  let html = "", specs = [];
+  metrics.forEach(([group, items]) => {
+    html += `<div class="sm-group">${esc(group)}</div>`;
+    items.forEach(([name, f]) => {
+      const id = `sm-${specs.length}`;
+      const vals = pts.map(p => f(p.run));
+      const cur = pts.find(p => p.runIndex === currentRun);
+      html += `<div class="sm"><h3>${esc(name)}<span>${cur ? `${esc(cur.exp.exp_id)} ${f(cur.run)} 件` : ""}</span></h3><div class="sm-box"><canvas id="${id}"></canvas></div></div>`;
+      specs.push({ id, vals });
+    });
+  });
+  box.innerHTML = html;
+  const yMax = Math.max(...specs.flatMap(s => s.vals));
+  specs.forEach(({ id, vals }) => {
+    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const sel = pts.map(p => p.runIndex === currentRun);
+    overviewCharts.push(new Chart(document.getElementById(id), {
+      data: { datasets: [
+        { type: "line", data: [{ x: 0.5, y: mean }, { x: n + 0.5, y: mean }], borderColor: text, borderWidth: 1, borderDash: [4, 3], pointRadius: 0, pointHitRadius: 0, order: 2 },
+        { type: "line", isRate: true, data: pts.map((p, i) => ({ x: p.x, y: vals[i], p })), borderColor: ink, borderWidth: 1, order: 1,
+          pointStyle: pts.map(p => p.exp.origin === "claude" ? "triangle" : "circle"),
+          pointBackgroundColor: pts.map(p => series[p.exp.origin] ?? ink), pointBorderColor: sel.map(s => s ? ink : "transparent"), pointBorderWidth: sel.map(s => s ? 2 : 0),
+          pointRadius: sel.map(s => s ? 6 : 3.5), pointHoverRadius: 6, pointHitRadius: 10 },
+      ] },
+      options: {
+        maintainAspectRatio: false, animation: false,
+        plugins: { legend: { display: false }, tooltip: { filter: i => i.dataset.isRate, displayColors: false, callbacks: {
+          title: items => { const e = items[0].raw.p.exp; return `${e.exp_id}${e.title ? `（${e.title}）` : ""}`; },
+          label: i => `${i.raw.y} 件（平均 ${mean.toFixed(1)}）` } } },
+        scales: {
+          x: { type: "linear", min: 0.5, max: n + 0.5, grid: { display: false },
+            afterBuildTicks: ax => { ax.ticks = Array.from({ length: n }, (_, i) => i + 1).filter(v => v === 1 || v % 5 === 0).map(v => ({ value: v })); },
+            ticks: { color: text, maxRotation: 0, autoSkip: false, font: { size: 9 } } },
+          // 全パネルで縦軸をそろえ、件数の大小をパネルをまたいで比べられるようにする
+          y: { min: 0, max: Math.ceil((yMax + 1) / 5) * 5, grid: { color: grid }, ticks: { color: text, font: { size: 9 }, maxTicksLimit: 4 } },
+        },
+        onClick: (_ev, els, c) => { const el = els.find(a => c.data.datasets[a.datasetIndex].isRate); if (!el) return;
+          const p = c.data.datasets[el.datasetIndex].data[el.index].p;
+          setTimeout(() => { currentRun = p.runIndex; renderAnalysis(); renderOverview(); document.getElementById("runAnalysis").scrollIntoView({ behavior: "smooth", block: "start" }); }); },
+        onHover: (ev, els, c) => { ev.native.target.style.cursor = els.some(a => c.data.datasets[a.datasetIndex].isRate) ? "pointer" : "default"; },
+      },
+    }));
+  });
+}
+overviewReady = true;
+renderOverview();
 </script>
 </body>
 </html>
