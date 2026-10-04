@@ -1,0 +1,136 @@
+{
+  "exp_id": "exp011",
+  "origin": "human",
+  "parent": "expA017",
+  "created_at": "2026-10-04T04:33:46+00:00",
+  "hypothesis": "正しいファイルを直しても周りのやり方と違う直し方で落ちる例がある（fastapi_14258 は raise、正解は assert）。指示だけでは効かなかった（exp002）ので、編集の直前に show_patterns.py でそのモジュールのエラーの出し方と同じ名前の扱いを実物で見せれば、慣習に沿った直し方になって解決数が増える",
+  "changes": "skill に show_patterns.py（ファイルのエラーの出し方・例外の import・同じ名前の扱いを示す）を足し、プロンプトの Fix に『最初の編集の直前に 1 回呼び、示された慣習に従う』を足した",
+  "tags": [
+    "skill",
+    "fix",
+    "no-lora"
+  ],
+  "agent": {
+    "bundle_sha256": "324d5061c806745b73b1c6d1b71f95df8a67b6de9b2702c6afba815ed1430629",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md",
+      "skills/swe-tools/SKILL.md",
+      "skills/swe-tools/scripts/_common.py",
+      "skills/swe-tools/scripts/find_code.py",
+      "skills/swe-tools/scripts/related_tests.py",
+      "skills/swe-tools/scripts/run_repro.py",
+      "skills/swe-tools/scripts/show_patterns.py"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-04T04:33:46+00:00",
+      "finished_at": "2026-10-04T05:14:33+00:00",
+      "wall_time_sec": 2447.9,
+      "git_hash": "53bcd30",
+      "bundle_sha256": "324d5061c806745b73b1c6d1b71f95df8a67b6de9b2702c6afba815ed1430629",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 179.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 795,
+        "llm_calls": 847,
+        "total_tokens": 0,
+        "agent_seconds_mean": 222.4,
+        "decode_tok_s": 119.8
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 5,
+        "n": 30,
+        "rate": 0.16666666666666666,
+        "graded_at": "2026-10-04T14:21:37+09:00",
+        "mismatches": [
+          "rich_3006",
+          "rich_3043",
+          "rich_3882",
+          "rich_3894",
+          "rich_3905"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（並列 3）で Docker 再採点 5/30（16.7%）。親の expA017（9/30）から 0 勝 4 敗（fastapi_15589・rich_3278・rich_3506・rich_4075 を落とした）。show_patterns.py を呼んだのは 30 タスク中 7 タスク・7 回だけ。時間切れが 8→16 件に倍増し、正しいファイルを直した未解決は 13→7 件に減った。呼ぶ指示とスクリプトの出力が時間と文脈を食い、慣習に合わせる効果は見えない"
+}
