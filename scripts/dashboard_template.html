@@ -261,30 +261,27 @@ function renderTrend() {
   const pts = o => done.filter(e => e.origin === o).map(e => ({ x: order.get(e.exp_id), y: e.schemes[current].rate * 100, exp: e }));
   let best = null;
   const bestLine = done.map(e => { best = Math.max(best ?? 0, e.schemes[current].rate); return { x: order.get(e.exp_id), y: best * 100 }; });
-  // 95% 区間は点の後ろに薄い帯として描く。30 問では区間がどれも広く、濃い線にすると点より目立つため
-  const ciPlugin = { id: "ci", beforeDatasetsDraw(c) {
-    const { ctx, scales: { x, y } } = c;
-    const w = Math.max(4, Math.min(12, (x.getPixelForValue(2) - x.getPixelForValue(1)) * 0.3));
-    ctx.save(); ctx.fillStyle = css("--hairline");
-    for (const e of done) {
-      const [lo, hi] = e.schemes[current].ci, px = x.getPixelForValue(order.get(e.exp_id));
-      const top = y.getPixelForValue(hi * 100), bottom = y.getPixelForValue(lo * 100);
-      ctx.beginPath(); ctx.roundRect(px - w / 2, top, w, bottom - top, w / 2); ctx.fill();
-    }
-    ctx.restore();
-  } };
-  const bestRate = Math.max(...done.map(e => e.schemes[current].rate));
+  // 起案者ごとに、解決率を細い線、95% 区間を半透明の帯で描く。帯は下端の線から上端の線までを塗る
+  const datasets = [];
+  for (const o of ["human", "claude"]) {
+    const list = done.filter(e => e.origin === o);
+    if (!list.length) continue;
+    const at = (e, v) => ({ x: order.get(e.exp_id), y: v * 100, exp: e });
+    const lo = datasets.length;
+    datasets.push({ type: "line", label: `${o} 下端`, data: list.map(e => at(e, e.schemes[current].ci[0])), borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: false, order: 3 });
+    datasets.push({ type: "line", label: `${o} 上端`, data: list.map(e => at(e, e.schemes[current].ci[1])), borderWidth: 0, pointRadius: 0, pointHitRadius: 0,
+      fill: { target: lo }, backgroundColor: series[o] + "59", order: 3 });
+    datasets.push({ type: "line", label: o, data: list.map(e => at(e, e.schemes[current].rate)), borderColor: css("--ink"), borderWidth: 1,
+      pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 14, pointBackgroundColor: css("--ink"), fill: false, order: 1, isRate: true });
+  }
+  datasets.push({ type: "line", label: "ベスト推移", data: bestLine, stepped: true, borderColor: css("--primary"), borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, pointHitRadius: 0, fill: false, order: 2 });
   chart = new Chart(canvas, {
-    data: { datasets: [
-      ...["human", "claude"].map(o => ({ type: "scatter", label: o, data: pts(o), backgroundColor: series[o], borderWidth: 0,
-        pointStyle: o === "claude" ? "triangle" : "circle", pointRadius: ctx => (o === "claude" ? 8 : 6.5) + (ctx.raw?.exp.schemes[current].rate === bestRate ? 3 : 0), pointHoverRadius: 10, pointHitRadius: 14, order: 1 })).filter(d => d.data.length),
-      { type: "line", label: "ベスト推移", data: bestLine, stepped: true, borderColor: css("--primary"), borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, pointHitRadius: 0, pointStyle: "line", order: 10 },
-    ] },
+    data: { datasets },
     options: {
       maintainAspectRatio: false, animation: false,
       plugins: {
         legend: { display: false },
-        tooltip: { filter: i => i.raw && i.raw.exp, displayColors: false, callbacks: {
+        tooltip: { filter: i => i.dataset.isRate, displayColors: false, callbacks: {
           title: items => items[0].raw.exp.exp_id,
           label: i => { const s = i.raw.exp.schemes[current]; return `${pct(s.rate)}（${s.resolved}/${s.n}）`; } } },
       },
@@ -297,10 +294,9 @@ function renderTrend() {
         y: { min: 0, max: Math.min(100, Math.ceil((Math.max(...done.map(e => e.schemes[current].ci[1])) * 100 + 5) / 10) * 10), grid: { color: grid }, ticks: { color: text, callback: v => v + "%" }, },
       },
       // render() がグラフを作り直すため、移動は Chart.js のイベント処理が終わってから走らせる
-      onClick: (_ev, els, c) => { const p = els.length && c.data.datasets[els[0].datasetIndex].data[els[0].index]; if (p && p.exp) setTimeout(() => jumpTo(p.exp.exp_id)); },
-      onHover: (ev, els, c) => { ev.native.target.style.cursor = els.some(a => c.data.datasets[a.datasetIndex].data[a.index].exp) ? "pointer" : "default"; },
+      onClick: (_ev, els, c) => { const el = els.find(a => c.data.datasets[a.datasetIndex].isRate); if (el) { const p = c.data.datasets[el.datasetIndex].data[el.index]; setTimeout(() => jumpTo(p.exp.exp_id)); } },
+      onHover: (ev, els, c) => { ev.native.target.style.cursor = els.some(a => c.data.datasets[a.datasetIndex].isRate) ? "pointer" : "default"; },
     },
-    plugins: [ciPlugin],
   });
 }
 
