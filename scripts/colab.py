@@ -84,7 +84,16 @@ def _call(cmd, input=None, check=True, capture=True, timeout=CALL_TIMEOUT_SECOND
 
 
 def colab(*args, check=True, capture=True):
-    return _call(["colab", *args], check=check, capture=capture)
+    # upload と download は何度やり直しても同じ結果になる。確保した直後の upload が 1 回だけ失敗して run 全体が止まったことがあるため、やり直す
+    retries = CALL_RETRIES if args and args[0] in ("upload", "download") else 1
+    for attempt in range(1, retries + 1):
+        try:
+            return _call(["colab", *args], check=check, capture=capture)
+        except subprocess.CalledProcessError as e:
+            if attempt == retries:
+                raise
+            print(f"colab {args[0]} が失敗した（{attempt}/{retries}）: {(e.stderr or '').strip()[-200:]}", flush=True)
+            time.sleep(POLL_SECONDS)
 
 
 def remote_python(code, session, timeout=CALL_TIMEOUT_SECONDS):
