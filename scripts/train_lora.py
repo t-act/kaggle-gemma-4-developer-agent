@@ -69,7 +69,43 @@ def encode(tokenizer, example, max_len):
     return {"input_ids": ids, "labels": labels}, None
 
 
+LOSS_CHUNK = 2048
+
+
+def chunked_loss(model, input_ids, labels):
+    """応答の位置だけ、2,048 位置ずつ語彙の出力に直して損失を取る。
+
+    Gemma 4 の語彙は 26 万で、2 万 tokens の全位置の出力を一度に作ると逆伝播で 15GB を超えて G4 でも足りなかった。
+    最終層の隠れ状態だけを受け取り、出力と交差エントロピーは区切りごとに再計算（checkpoint）してメモリを抑える。
+    """
+    import torch
+    import torch.nn.functional as F
+    from torch.utils.checkpoint import checkpoint
+
+    inner = model.base_model.model  # Gemma4ForConditionalGeneration
+    hidden = inner.model(input_ids=input_ids).last_hidden_state[0]
+    targets = labels[0, 1:]
+    pos = (targets != -100).nonzero(as_tuple=True)[0]
+    cap = inner.config.get_text_config().final_logit_softcapping
+
+    def part(h, y):
+        logits = inner.lm_head(h).float()
+        if cap is not None:
+            logits = torch.tanh(logits / cap) * cap
+        return F.cross_entropy(logits, y, reduction="sum")
+
+    total = hidden.new_zeros((), dtype=torch.float32)
+    for i in range(0, len(pos), LOSS_CHUNK):
+        sel = pos[i : i + LOSS_CHUNK]
+        total = total + checkpoint(part, hidden[sel], targets[sel], use_reentrant=False)
+    return total / max(1, len(pos))
+
+
 def main():
+    import os
+
+    # 長い系列で断片化して確保に失敗しないよう、可変長の区画を使う（torch を読む前に設定する）
+    os.environ.setdefault("PYTORCH_ALLOC_CONF", "expandable_segments:True")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", default="data/external/swe_rebench_oh/sft_v2.jsonl")
     parser.add_argument("--base", default=BASE_HANDLE)
@@ -168,7 +204,7 @@ def main():
         d = data[idx]
         input_ids = torch.tensor([d["input_ids"]], device="cuda")
         labels = torch.tensor([d["labels"]], device="cuda")
-        loss = model(input_ids=input_ids, labels=labels).loss / args.grad_accum
+        loss = chunked_loss(model, input_ids, labels) / args.grad_accum
         loss.backward()
         loss_sum += loss.item()
         tokens += len(d["input_ids"])
