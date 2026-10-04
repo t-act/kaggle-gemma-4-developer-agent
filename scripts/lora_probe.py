@@ -21,27 +21,38 @@ from src.runner import default_model_path, start_vllm
 OUT = PROJECT_ROOT / "data" / "lora_probe.json"
 ADAPTER = "probe_lora"
 RANK = 4
-# sample_submission の main_lora と同じ。Gemma 4 31B の q_proj は 5376→8192、o_proj は 8192→5376
-SHAPES = {
-    "q_proj": {"lora_A": (RANK, 5376), "lora_B": (8192, RANK)},
-    "o_proj": {"lora_A": (RANK, 8192), "lora_B": (5376, RANK)},
-}
-# 層の数はモデルの設定を見ないと分からないので、sample_submission と同じ 0 層目だけを乱す。効きが見えるよう値を大きくする
-LAYERS = [0]
+MODULES = ("q_proj", "o_proj")
+_SHAPE_KEY = re.compile(r"language_model\.layers\.(\d+)\.self_attn\.(q_proj|o_proj)\.weight_shape$")
+
+
+def module_shapes(model_dir):
+    """{(層, モジュール): (出力, 入力)}。量子化済みの重みは weight_shape に元の形を持つので、全層の形をそこから読む（層ごとに形が違いうるため）。"""
+    from safetensors import safe_open
+
+    shapes = {}
+    for f in sorted(Path(model_dir).glob("*.safetensors")):
+        with safe_open(str(f), "pt") as st:
+            for k in st.keys():  # noqa: SIM118  safe_open は辞書ではなく keys() しか持たない
+                m = _SHAPE_KEY.search(k)
+                if m:
+                    out, inp = (int(x) for x in st.get_tensor(k).tolist())
+                    shapes[(int(m.group(1)), m.group(2))] = (out, inp)
+    return shapes
+
+
 PROMPT = "List the first ten prime numbers, separated by commas."
 
 
-def make_adapter(root):
+def make_adapter(root, shapes):
     import torch
     from safetensors.torch import save_file
 
     torch.manual_seed(0)
     tensors = {}
-    for layer in LAYERS:
-        for module, shapes in SHAPES.items():
-            prefix = f"base_model.model.model.language_model.layers.{layer}.self_attn.{module}"
-            for part, shape in shapes.items():
-                tensors[f"{prefix}.{part}.weight"] = (torch.randn(shape) * 0.5).to(torch.bfloat16)
+    for (layer, module), (out, inp) in sorted(shapes.items()):
+        prefix = f"base_model.model.model.language_model.layers.{layer}.self_attn.{module}"
+        tensors[f"{prefix}.lora_A.weight"] = (torch.randn(RANK, inp) * 0.5).to(torch.bfloat16)
+        tensors[f"{prefix}.lora_B.weight"] = (torch.randn(out, RANK) * 0.5).to(torch.bfloat16)
     d = root / "adapters" / ADAPTER
     d.mkdir(parents=True)
     save_file(tensors, str(d / "adapter_model.safetensors"))
@@ -53,8 +64,7 @@ def make_adapter(root):
         "lora_alpha": 2 * RANK,
         "lora_dropout": 0.0,
         "bias": "none",
-        "target_modules": list(SHAPES),
-        "layers_to_transform": list(LAYERS),
+        "target_modules": list(MODULES),
         "inference_mode": True,
     }
     (d / "adapter_config.json").write_text(json.dumps(config, indent=2))
@@ -97,8 +107,14 @@ def main():
     with tempfile.TemporaryDirectory() as td:
         agent = Path(td) / "agent"
         agent.mkdir()
-        make_adapter(agent)
-        server, _, record = start_vllm(agent, default_model_path(), 0.90, "auto", 32768)
+        model_dir = default_model_path()
+        shapes = module_shapes(model_dir)
+        result["perturbed_modules"] = len(shapes)
+        result["distinct_shapes"] = sorted({str(s) for s in shapes.values()})
+        if not shapes:
+            raise SystemExit("weight_shape が見つからず、全層の形が分からない")
+        make_adapter(agent, shapes)
+        server, _, record = start_vllm(agent, model_dir, 0.90, "auto", 32768)
         try:
             result["vllm"] = record
             log = Path(server.log_path).read_text(errors="replace")
