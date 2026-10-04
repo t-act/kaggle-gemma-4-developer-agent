@@ -273,7 +273,7 @@ function renderTrend() {
   const datasets = [
     { type: "line", label: "下端", data: done.map(e => at(e, e.schemes[current].ci[0])), borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: false, order: 3 },
     { type: "line", label: "上端", data: done.map(e => at(e, e.schemes[current].ci[1])), borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: { target: 0 }, backgroundColor: band, order: 3 },
-    { type: "line", label: "解決率", data: done.map(e => at(e, e.schemes[current].rate)), borderColor: css("--ink"), borderWidth: 1, fill: false, order: 1, isRate: true,
+    { type: "line", label: "解決率", data: done.map(e => at(e, e.schemes[current].rate)), borderColor: css("--ink"), borderWidth: 1, fill: false, order: 1, isRate: true, clip: false,
       pointStyle: done.map(e => e.origin === "claude" ? "triangle" : "circle"),
       pointBackgroundColor: done.map(e => series[e.origin] ?? css("--ink")), pointBorderWidth: 0, pointHoverBorderWidth: 0, pointBorderColor: "transparent",
       pointRadius: done.map(e => (e.origin === "claude" ? 4 : 3.5) + (e.schemes[current].rate === topRate ? 2.5 : 0)), pointHoverRadius: 6, pointHitRadius: 14 },
@@ -543,14 +543,20 @@ function renderOverview() {
   box.innerHTML = html;
   specs.forEach(({ id, vals }) => {
     const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
-    const sel = pts.map(p => p.runIndex === currentRun);
+    const cur = pts.find(p => p.runIndex === currentRun);
+    const top = Math.max(...pts.map(p => p.exp.schemes[current].rate));
+    const yTop = Math.max(2, ...vals) + 1;
     overviewCharts.push(new Chart(document.getElementById(id), {
       data: { datasets: [
         { type: "line", data: [{ x: 0.5, y: mean }, { x: n + 0.5, y: mean }], borderColor: text, borderWidth: 1, borderDash: [4, 3], pointRadius: 0, pointHitRadius: 0, order: 2 },
+        // 選んでいる run は縦の補助線で示す。マーカーの大きさは解決率の推移と同じく BEST に使う
+        ...(cur ? [{ type: "line", data: [{ x: cur.x, y: 0 }, { x: cur.x, y: yTop }], borderColor: css("--primary"), borderWidth: 1.5, pointRadius: 0, pointHitRadius: 0, order: 3 }] : []),
         { type: "line", isRate: true, data: pts.map((p, i) => ({ x: p.x, y: vals[i], p })), borderColor: ink, borderWidth: 1, order: 1,
           pointStyle: pts.map(p => p.exp.origin === "claude" ? "triangle" : "circle"),
-          pointBackgroundColor: pts.map(p => series[p.exp.origin] ?? ink), pointBorderColor: sel.map(s => s ? ink : "transparent"), pointBorderWidth: sel.map(s => s ? 2 : 0),
-          pointRadius: sel.map(s => s ? 6 : 3.5), pointHoverRadius: 6, pointHitRadius: 10 },
+          pointBackgroundColor: pts.map(p => series[p.exp.origin] ?? ink), pointBorderColor: "transparent", pointBorderWidth: 0,
+          // 0 件の点が描画領域の下端で半分切れないよう、点は領域の外まで描く
+          clip: false,
+          pointRadius: pts.map(p => (p.exp.origin === "claude" ? 4 : 3.5) + (p.exp.schemes[current].rate === top ? 2.5 : 0)), pointHoverRadius: 6, pointHitRadius: 10 },
       ] },
       options: {
         maintainAspectRatio: false, animation: false,
@@ -562,7 +568,7 @@ function renderOverview() {
             afterBuildTicks: ax => { ax.ticks = Array.from({ length: n }, (_, i) => i + 1).filter(v => v === 1 || v % 5 === 0).map(v => ({ value: v })); },
             ticks: { color: text, maxRotation: 0, autoSkip: false, font: { size: 10 } } },
           // 縦軸は項目ごとに取る。そろえると件数の少ない項目（長い停止など）の変化が底に張り付いて読めないため
-          y: { min: 0, suggestedMax: Math.max(2, ...vals) + 1, grid: { color: grid }, ticks: { color: text, font: { size: 10 }, maxTicksLimit: 5, precision: 0 } },
+          y: { min: 0, suggestedMax: yTop, grid: { color: grid }, ticks: { color: text, font: { size: 10 }, maxTicksLimit: 5, precision: 0 } },
         },
         onClick: (_ev, els, c) => { const el = els.find(a => c.data.datasets[a.datasetIndex].isRate); if (!el) return;
           const p = c.data.datasets[el.datasetIndex].data[el.index].p;
