@@ -116,12 +116,19 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .card .body { padding: 0 var(--s-md) var(--s-md); }
 .best { font: 600 11px/1 var(--font-sans); color: var(--canvas); background: var(--primary); border-radius: var(--r-pill); padding: 3px 7px; margin-right: 8px; }
 .card.flash { box-shadow: 0 0 0 2px var(--primary); }
-.card-head, .list-head { display: inline-grid; grid-template-columns: 130px minmax(0, 1fr) 70px 130px 50px; gap: var(--s-md); align-items: baseline; width: calc(100% - 24px); }
-.list-head { margin-left: calc(var(--s-md) + 18px); font-size: 12px; color: var(--muted); padding-bottom: 4px; }
+.card-head, .list-head { display: inline-grid; grid-template-columns: 130px 130px minmax(0, 1fr) 70px 130px 50px; gap: var(--s-md); align-items: baseline; width: calc(100% - 24px); }
+.list-head { font-size: 12px; color: var(--muted); }
 .card-head .title { color: var(--body-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card-head .num { text-align: left; }
-.group-title { font-size: 15px; font-weight: 600; color: var(--body-strong); margin: var(--s-lg) 0 var(--s-xs); }
-.group-title .caption { font-weight: 400; margin-left: 6px; }
+#cards { border: 1px solid var(--hairline); border-radius: var(--r-lg); overflow: hidden; }
+#cards .list-head { display: grid; width: auto; margin: 0; padding: 8px var(--s-md) 8px calc(var(--s-md) + 20px); background: var(--surface-card); }
+#cards .card { border: 0; border-top: 1px solid var(--hairline); border-radius: 0; margin: 0; }
+#cards .card > summary { padding: 6px var(--s-md); }
+#cards .card > summary:hover { background: var(--surface-soft); }
+#cards .card[open] > summary { background: var(--surface-soft); }
+.list-head span[data-sort] { cursor: pointer; user-select: none; }
+.list-head span[data-sort]:hover, .list-head span.active { color: var(--body-strong); }
+.card-head .cat { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card-head h3 { margin: 0; font: 600 14px var(--font-mono); color: var(--ink); white-space: nowrap; }
 .stat { font-size: 13px; color: var(--muted); }
 .stat b { color: var(--ink); font: 500 16px var(--font-mono); }
@@ -329,6 +336,7 @@ function cardRow(e, bestRate) {
   return `<details class="card" id="exp-${esc(e.exp_id)}">
     <summary><span class="card-head">
       <h3>${marker(e.origin)}${esc(e.exp_id)}${isBest ? ' <span class="best">BEST</span>' : ""}</h3>
+      <span class="cat">${esc(e.category || "未分類")}</span>
       <span class="title" title="${esc(title)}">${esc(title)}${e.failed_runs.length ? ` <span class="bad">失敗 run ${e.failed_runs.length}</span>` : ""}</span>
       <span class="stat num">${s ? `<b>${s.resolved}</b>/${s.n}` : "—"}</span>
       <span class="stat num">${diff}</span>
@@ -349,18 +357,26 @@ function cardRow(e, bestRate) {
   </details>`;
 }
 
+// 一覧は 1 本の表にし、分類は列で示す。列の見出しを押すと並べ替える（既定は新しい順）
+const SORTS = {
+  id: { label: "ID", key: e => -new Date(e.created_at) },
+  cat: { label: "分類", key: e => [(data.categories || []).indexOf(e.category) >>> 0, -new Date(e.created_at)] },
+  title: { label: "変更", key: null },
+  rate: { label: "解決", key: e => -(e.schemes[current]?.rate ?? -1) },
+  diff: { label: "親との差", key: e => -(e.vs_parent[current]?.delta ?? -2) },
+  lb: { label: "LB", key: e => -(e.lb.public ?? -1) },
+};
+let sortBy = "id";
+const cmp = (a, b) => Array.isArray(a) ? a.reduce((r, x, i) => r || (x < b[i] ? -1 : x > b[i] ? 1 : 0), 0) : a < b ? -1 : a > b ? 1 : 0;
 function renderCards() {
   const bestRate = Math.max(-1, ...exps.filter(e => e.schemes[current]).map(e => e.schemes[current].rate));
-  const cats = [...(data.categories || []), "未分類"];
-  const groups = cats.map(c => [c, exps.filter(e => (e.category || "未分類") === c)]).filter(([, es]) => es.length);
-  const head = '<div class="list-head"><span>ID</span><span>変更</span><span>解決</span><span>親との差</span><span>LB</span></div>';
+  const f = SORTS[sortBy].key;
+  // 同じ値のときは新しい順にする
+  const rows = [...exps].sort((a, b) => cmp(f(a), f(b)) || cmp(SORTS.id.key(a), SORTS.id.key(b)));
+  const head = `<div class="list-head">${Object.entries(SORTS).map(([k, v]) => v.key ? `<span data-sort="${k}" class="${k === sortBy ? "active" : ""}">${v.label}${k === sortBy ? " ▾" : ""}</span>` : `<span>${v.label}</span>`).join("")}</div>`;
   const box = document.getElementById("cards");
-  box.innerHTML = head + groups.map(([c, es]) => {
-    const rates = es.filter(e => e.schemes[current]).map(e => e.schemes[current]);
-    const top = rates.length ? rates.reduce((a, x) => (x.rate > a.rate ? x : a)) : null;
-    return `<div class="group-title">${esc(c)}<span class="caption">${es.length} 本${top ? ` ・ 最高 ${top.resolved}/${top.n}` : ""}</span></div>`
-      + es.map(e => cardRow(e, bestRate)).join("");
-  }).join("");
+  box.innerHTML = head + rows.map(e => cardRow(e, bestRate)).join("");
+  box.querySelectorAll(".list-head span[data-sort]").forEach(el => el.onclick = () => { sortBy = el.dataset.sort; renderCards(); });
   box.querySelectorAll("h4 a[data-jump]").forEach(a => a.onclick = ev => { ev.preventDefault(); jumpTo(a.dataset.jump); });
 }
 
