@@ -1,0 +1,139 @@
+{
+  "exp_id": "expA020",
+  "origin": "claude",
+  "parent": "expA017",
+  "created_at": "2026-10-04T03:22:52+00:00",
+  "hypothesis": "時間の大半はツールを 1 回呼ぶたびの思考に使われ、これまで 1 回の応答で複数のツールを呼んだ例はない。互いに依存しない読み込みや検索を 1 回の応答にまとめさせれば、思考の回数が減って時間切れが減り、解決数が増える",
+  "changes": "prompts/system.md の Time plan に、互いに依存しない読み込みや検索を 1 回の応答で複数まとめて呼ぶ指示を 1 つ足した",
+  "tags": [
+    "prompt",
+    "time",
+    "no-lora"
+  ],
+  "agent": {
+    "bundle_sha256": "6ec4aecb553c79e557f3c924993f67708e865a8cb904bf4e1496c26b82f7e592",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md",
+      "skills/swe-tools/SKILL.md",
+      "skills/swe-tools/scripts/_common.py",
+      "skills/swe-tools/scripts/find_code.py",
+      "skills/swe-tools/scripts/related_tests.py",
+      "skills/swe-tools/scripts/run_repro.py"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-04T03:22:52+00:00",
+      "finished_at": "2026-10-04T04:01:54+00:00",
+      "wall_time_sec": 2342.1,
+      "git_hash": "bbffc24",
+      "bundle_sha256": "6ec4aecb553c79e557f3c924993f67708e865a8cb904bf4e1496c26b82f7e592",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 203.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 759,
+        "llm_calls": 840,
+        "total_tokens": 0,
+        "agent_seconds_mean": 208.2,
+        "decode_tok_s": 120.2
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 9,
+        "n": 30,
+        "rate": 0.3,
+        "graded_at": "2026-10-04T13:09:59+09:00",
+        "mismatches": [
+          "rich_3006",
+          "rich_3043",
+          "rich_3278",
+          "rich_3506",
+          "rich_3521",
+          "rich_3882",
+          "rich_3894",
+          "rich_3905",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（並列 3）で Docker 再採点 9/30（30.0%）。親の expA017 と同点（2 勝 2 敗）。1 回の応答で複数のツールを呼んだ例は 821 回中 0 回で、指示しても Gemma は呼び出しをまとめない。施策は働いていない"
+}
