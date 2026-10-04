@@ -331,6 +331,31 @@ def run(args):
         notify(f"Colab {args.session} の評価が終わった", summary)
 
 
+def script(args):
+    """確保 → セットアップ → VM で scripts/ のスクリプトを 1 本走らせる → 出力を持ち帰る → 必ず停止。評価以外の確認（LoRA の配線など）に使う。"""
+    STATUS_PATH.unlink(missing_ok=True)
+    write_status(started_at=time.time(), phase="up", evalset=args.evalset, exps={}, balance_start=cu_balance())
+    try:
+        up(args)
+        write_status(phase="token", progress="Kaggle のトークンを待っている")
+        setup(args)
+        write_status(phase="script", progress=args.script)
+        start_background(
+            f"cd {REMOTE_REPO} && uv run --no-sync python {shlex.quote(args.script)}",
+            "/content/script.log",
+            args.session,
+        )
+        code = wait_log("/content/script.log", args.session, timeout_minutes=args.timeout_minutes)
+        for rel in args.fetch:
+            local = PROJECT_ROOT / rel
+            local.parent.mkdir(parents=True, exist_ok=True)
+            colab("download", "-s", args.session, f"{REMOTE_REPO}/{rel}", str(local), check=False)
+        print(f"終了コード {code}", flush=True)
+    finally:
+        down(args)
+        write_status(phase="stopped", progress="G4 を止めた", balance_end=cu_balance())
+
+
 # G4 は確保しているだけで約 9 CU/時を消費する（Colab の usage の実測）。残高があと何時間もつかの見積もりに使う
 G4_CU_PER_HOUR = 9
 # 進捗の記録がこれより長く更新されていなければ、接続が切れたか止まった疑いがある
@@ -469,14 +494,27 @@ def main():
     p.add_argument("--time-scale", type=float, default=1.0)
     p.add_argument("--kv-cache-dtype")
     p.add_argument("--timeout-minutes", type=int, default=240)
+    p = sub.add_parser("script", help="up、setup、スクリプト 1 本、出力の回収を行い、最後に必ず down する")
+    p.add_argument("--gpu", choices=GPU_PREFERENCE)
+    p.add_argument("--script", required=True, help="リポジトリの根からのパス。例: scripts/lora_probe.py")
+    p.add_argument("--fetch", nargs="*", default=[], help="持ち帰るファイル（リポジトリの根からのパス）")
+    p.add_argument("--evalset", default="smoke3_v1", help="セットアップで揃える競技データ")
+    p.add_argument("--timeout-minutes", type=int, default=60)
     p = sub.add_parser("status")
     p.add_argument("--all", action="store_true", help="停止済みの実験ごとの結果と CU も出す")
     args = parser.parse_args()
     global STATUS_PATH
     STATUS_PATH = STATUS_DIR / f"status-{args.session}.json"
-    {"up": up, "push": push, "setup": setup, "eval": evaluate, "down": down, "run": run, "status": status_cmd}[
-        args.command
-    ](args)
+    {
+        "up": up,
+        "push": push,
+        "setup": setup,
+        "eval": evaluate,
+        "down": down,
+        "run": run,
+        "script": script,
+        "status": status_cmd,
+    }[args.command](args)
 
 
 if __name__ == "__main__":
