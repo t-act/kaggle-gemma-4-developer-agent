@@ -261,21 +261,24 @@ function renderTrend() {
   const pts = o => done.filter(e => e.origin === o).map(e => ({ x: order.get(e.exp_id), y: e.schemes[current].rate * 100, exp: e }));
   let best = null;
   const bestLine = done.map(e => { best = Math.max(best ?? 0, e.schemes[current].rate); return { x: order.get(e.exp_id), y: best * 100 }; });
-  // 95% 区間は散布図の上に縦線として重ねる。エラーバー用のプラグインを足さずに済ませるため
-  const ciPlugin = { id: "ci", afterDatasetsDraw(c) {
+  // 95% 区間は点の後ろに薄い帯として描く。30 問では区間がどれも広く、濃い線にすると点より目立つため
+  const ciPlugin = { id: "ci", beforeDatasetsDraw(c) {
     const { ctx, scales: { x, y } } = c;
-    ctx.save(); ctx.strokeStyle = text; ctx.lineWidth = 1;
+    const w = Math.max(4, Math.min(12, (x.getPixelForValue(2) - x.getPixelForValue(1)) * 0.3));
+    ctx.save(); ctx.fillStyle = css("--hairline");
     for (const e of done) {
       const [lo, hi] = e.schemes[current].ci, px = x.getPixelForValue(order.get(e.exp_id));
-      ctx.beginPath(); ctx.moveTo(px, y.getPixelForValue(lo * 100)); ctx.lineTo(px, y.getPixelForValue(hi * 100)); ctx.stroke();
+      const top = y.getPixelForValue(hi * 100), bottom = y.getPixelForValue(lo * 100);
+      ctx.beginPath(); ctx.roundRect(px - w / 2, top, w, bottom - top, w / 2); ctx.fill();
     }
     ctx.restore();
   } };
+  const bestRate = Math.max(...done.map(e => e.schemes[current].rate));
   chart = new Chart(canvas, {
     data: { datasets: [
-      ...["human", "claude"].map(o => ({ type: "scatter", label: o, data: pts(o), backgroundColor: series[o], borderColor: css("--canvas"), borderWidth: 2,
-        pointStyle: o === "claude" ? "triangle" : "circle", pointRadius: o === "claude" ? 8 : 6.5, pointHoverRadius: 10, pointHitRadius: 14, order: 1 })).filter(d => d.data.length),
-      { type: "line", label: "ベスト推移", data: bestLine, stepped: true, borderColor: css("--muted-soft"), borderWidth: 2, pointRadius: 0, pointHitRadius: 0, pointStyle: "line", order: 10 },
+      ...["human", "claude"].map(o => ({ type: "scatter", label: o, data: pts(o), backgroundColor: series[o], borderWidth: 2,
+        pointStyle: o === "claude" ? "triangle" : "circle", pointRadius: ctx => (o === "claude" ? 8 : 6.5) + (ctx.raw?.exp.schemes[current].rate === bestRate ? 3 : 0), borderColor: ctx => ctx.raw?.exp.schemes[current].rate === bestRate ? css("--ink") : css("--canvas"), pointHoverRadius: 10, pointHitRadius: 14, order: 1 })).filter(d => d.data.length),
+      { type: "line", label: "ベスト推移", data: bestLine, stepped: true, borderColor: css("--primary"), borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, pointHitRadius: 0, pointStyle: "line", order: 10 },
     ] },
     options: {
       maintainAspectRatio: false, animation: false,
@@ -288,8 +291,10 @@ function renderTrend() {
       scales: {
         x: { type: "linear", min: 0.5, max: done.length + 0.5, grid: { color: grid },
           // 端に余白を取るため min を 0.5 にしており、既定の目盛りは半端な位置に立つ。実験ごとの整数位置に置き直す
-          afterBuildTicks: ax => { ax.ticks = done.map((_, i) => ({ value: i + 1 })); }, ticks: { stepSize: 1, color: text, callback: v => done[v - 1]?.exp_id ?? "" }, },
-        y: { min: 0, suggestedMax: 40, grid: { color: grid }, ticks: { color: text, callback: v => v + "%" }, },
+          afterBuildTicks: ax => { ax.ticks = done.map((_, i) => ({ value: i + 1 })); }, ticks: { stepSize: 1, color: text, maxRotation: 0, autoSkip: false, font: { size: 10 },
+            // 実験が増えると ID が重なるため、共通の接頭辞 exp を省く
+            callback: v => (done[v - 1]?.exp_id ?? "").replace(/^exp/, "") }, },
+        y: { min: 0, max: Math.min(100, Math.ceil((Math.max(...done.map(e => e.schemes[current].ci[1])) * 100 + 5) / 10) * 10), grid: { color: grid }, ticks: { color: text, callback: v => v + "%" }, },
       },
       // render() がグラフを作り直すため、移動は Chart.js のイベント処理が終わってから走らせる
       onClick: (_ev, els, c) => { const p = els.length && c.data.datasets[els[0].datasetIndex].data[els[0].index]; if (p && p.exp) setTimeout(() => jumpTo(p.exp.exp_id)); },
