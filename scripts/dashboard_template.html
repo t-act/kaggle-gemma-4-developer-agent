@@ -276,8 +276,8 @@ function renderTrend() {
   const bestRate = Math.max(...done.map(e => e.schemes[current].rate));
   chart = new Chart(canvas, {
     data: { datasets: [
-      ...["human", "claude"].map(o => ({ type: "scatter", label: o, data: pts(o), backgroundColor: series[o], borderWidth: 2,
-        pointStyle: o === "claude" ? "triangle" : "circle", pointRadius: ctx => (o === "claude" ? 8 : 6.5) + (ctx.raw?.exp.schemes[current].rate === bestRate ? 3 : 0), borderColor: ctx => ctx.raw?.exp.schemes[current].rate === bestRate ? css("--ink") : css("--canvas"), pointHoverRadius: 10, pointHitRadius: 14, order: 1 })).filter(d => d.data.length),
+      ...["human", "claude"].map(o => ({ type: "scatter", label: o, data: pts(o), backgroundColor: series[o], borderWidth: 0,
+        pointStyle: o === "claude" ? "triangle" : "circle", pointRadius: ctx => (o === "claude" ? 8 : 6.5) + (ctx.raw?.exp.schemes[current].rate === bestRate ? 3 : 0), pointHoverRadius: 10, pointHitRadius: 14, order: 1 })).filter(d => d.data.length),
       { type: "line", label: "ベスト推移", data: bestLine, stepped: true, borderColor: css("--primary"), borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, pointHitRadius: 0, pointStyle: "line", order: 10 },
     ] },
     options: {
