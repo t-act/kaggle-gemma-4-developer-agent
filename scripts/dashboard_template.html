@@ -267,7 +267,7 @@ function renderTrend() {
     { type: "line", label: "上端", data: done.map(e => at(e, e.schemes[current].ci[1])), borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: { target: 0 }, backgroundColor: band, order: 3 },
     { type: "line", label: "解決率", data: done.map(e => at(e, e.schemes[current].rate)), borderColor: css("--ink"), borderWidth: 1, fill: false, order: 1, isRate: true,
       pointStyle: done.map(e => e.origin === "claude" ? "triangle" : "circle"),
-      pointBackgroundColor: done.map(e => series[e.origin] ?? css("--ink")), pointBorderWidth: 0,
+      pointBackgroundColor: done.map(e => series[e.origin] ?? css("--ink")), pointBorderWidth: 0, pointHoverBorderWidth: 0, pointBorderColor: "transparent",
       pointRadius: done.map(e => e.origin === "claude" ? 6 : 5), pointHoverRadius: 8, pointHitRadius: 14 },
   ];
   chart = new Chart(canvas, {
@@ -284,8 +284,8 @@ function renderTrend() {
         x: { type: "linear", min: 0.5, max: done.length + 0.5, grid: { color: grid },
           // 端に余白を取るため min を 0.5 にしており、既定の目盛りは半端な位置に立つ。実験ごとの整数位置に置き直す
           afterBuildTicks: ax => { ax.ticks = done.map((_, i) => ({ value: i + 1 })); }, ticks: { stepSize: 1, color: text, maxRotation: 0, autoSkip: false, font: { size: 10 },
-            // 実験が増えると ID が重なるため、共通の接頭辞 exp を省く
-            callback: v => (done[v - 1]?.exp_id ?? "").replace(/^exp/, "") }, },
+            // 実験 ID は増えると重なるため、何回目の実験かの通し番号にする。ID は点に乗せると出る
+            callback: v => (done[v - 1] ? String(v) : "") }, },
         y: { min: 0, max: Math.min(100, Math.ceil((Math.max(...done.map(e => e.schemes[current].ci[1])) * 100 + 5) / 10) * 10), grid: { color: grid }, ticks: { color: text, callback: v => v + "%" }, },
       },
       // render() がグラフを作り直すため、移動は Chart.js のイベント処理が終わってから走らせる
