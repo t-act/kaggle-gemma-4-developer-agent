@@ -1,5 +1,7 @@
 origin: claude
 parent: expA002
+title: analyzer を外して 1 体に
+category: エージェントの構成
 hypothesis: "analyzer の sub-agent（agent_tool）を外して coder だけにすると、analyzer が使っていた時間と生成を coder の作業に回せ、expA002 で 30 件中 14 件あった時間切れが減って解決数が増える"
 changes: "agent.yaml から code_analyzer の agent_tool を外し、使わなくなった sub_agents/code_analyzer.yaml と prompts/analyzer.md を消した"
 tags: [agent-structure, no-lora]

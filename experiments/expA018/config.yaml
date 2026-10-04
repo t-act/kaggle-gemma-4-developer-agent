@@ -1,5 +1,7 @@
 origin: claude
 parent: expA012
+title: temperature 0.2→0
+category: 生成の設定
 hypothesis: "dev30 の 17 run で、fastapi_15589・rich_4077・rich_3278 は解けたり解けなかったりした（6〜8/17）。rich_4077 は直すファイルの当たり外れで結果が分かれていた。temperature を 0.2 から 0 にして生成のばらつきを減らせば、揺れていたタスクが当たりの側に安定し、解決数が増える"
 changes: "configs/sampling.yaml の temperature を 0.2 から 0.0 にした"
 tags: [sampling, no-lora]

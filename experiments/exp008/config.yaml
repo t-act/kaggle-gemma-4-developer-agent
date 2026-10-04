@@ -1,5 +1,7 @@
 origin: human
 parent: exp006
+title: 探す役の道具を絞る（2 役）
+category: エージェントの構成
 hypothesis: "exp006 では探す役が指示を守らず 20 回前後ツールを呼び、時間（exp007 で平均 124 秒）と文脈（23〜24k tokens で超過）を使い切っていた。探す役の道具を skill（find_code・run_repro、出力 4,500 字以内）と read_file だけにすれば、探索が短く小さくなり、時間切れと文脈長超過が減って解決数が増える"
 changes: "sub_agents/locator.yaml から run_command と search_similar_code を外し、locator.md のコマンドの節と grep の指示を消して、呼び出しの目安を 12 回・90 秒から 6 回・60 秒にした"
 tags: [agents, localization, no-lora]

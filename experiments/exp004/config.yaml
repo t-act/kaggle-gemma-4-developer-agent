@@ -1,5 +1,7 @@
 origin: human
 parent: exp003
+title: 場所が分からなければ打ち切る
+category: 時間と予算
 hypothesis: "expA013 では最初の skill の出力に正解のファイルが出なかったタスクはほとんど解けず（5 件中 1 件）、時間を使い切っていた。skill の結果で直す場所が分からなければ、6 回までの追加の探索で打ち切って最善の推測で提出させれば、解ける数をほとんど落とさずに 1 タスクあたりの平均時間が縮む（持ち時間を延ばす次の実験の前提）"
 changes: "prompts/system.md に、skill の結果で直す場所が分かれば直し、分からなければ 6 回までの追加の探索で打ち切って最善の推測で提出する節を足した"
 tags: [skill, localization, no-lora]

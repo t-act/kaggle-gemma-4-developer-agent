@@ -1,5 +1,7 @@
 origin: claude
 parent: expA011
+title: skill の呼び出し例を箇条書きに
+category: 場所の特定
 hypothesis: "expA011 で skill の呼び出しの 8/11 が引数の崩れで失敗したのは、プロンプトの例を Python の呼び出しの形で書いたためで、引数の名前と値の箇条書きにすれば呼び出しが通り、skill を使うタスクが増える"
 changes: "prompts/system.md の skill の節と SKILL.md の呼び出しの例を、Python の呼び出しの形から引数の名前と値の箇条書きに書き換えた（スクリプトは変えない）"
 tags: [skill, localization, no-lora]

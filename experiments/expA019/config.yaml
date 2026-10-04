@@ -1,5 +1,7 @@
 origin: claude
 parent: expA017
+title: 持ち時間 4.5→6 分
+category: 時間と予算
 hypothesis: "expA017 は timeout 20 で持ち時間の超過がなくなり、120 タスクの採点時間に余裕ができた（中央値 9.5〜10 時間）。未解決 21 件のうち 8 件は時間切れ。1 タスクの持ち時間を 4.5 分から 6 分に延ばせば、時間切れのタスクが仕上がって解決数が増える"
 changes: "eval_config.yaml の max_time_minutes を 4.5 から 6.0 にし、プロンプトの時間の目安（約 4 分→5.5 分、240 秒→330 秒、編集は 20→27 回目まで、提出は 25→34 回で）を合わせた"
 tags: [budget, time, no-lora]

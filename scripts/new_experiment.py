@@ -43,6 +43,8 @@ def main():
     # 空のままだと EvalRun が評価の前に止めるため、仮説と変更点の書き忘れを防げる
     text = set_field(text, "hypothesis", '""')
     text = set_field(text, "changes", '""')
+    if re.search(r"^title:", text, flags=re.MULTILINE):
+        text = set_field(text, "title", '""')
     (dst_dir / CONFIG_FILE).write_text(text)
 
     print(f"{dst_dir} を作成した。{AGENT_DIR}/ を変更し、{CONFIG_FILE} の hypothesis と changes を記入してから評価する")

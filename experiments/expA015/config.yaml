@@ -1,5 +1,7 @@
 origin: claude
 parent: expA013
+title: 提出前に related_tests
+category: 直し方と確認
 hypothesis: "expA013 で解けずに出したパッチの多くは既存のテストを走らせずに提出していた（pytest 3/19、related_tests は 1 回）。提出の前に related_tests を必ず走らせ、失敗したら直させれば、残っている約 100 秒で誤った直し方を拾え、解決数が増える"
 changes: "prompts/system.md の Verify を、提出の前に related_tests を必ず走らせ、失敗したら直して 1 回走らせ直す指示に置き換えた"
 tags: [prompt, verify, no-lora]

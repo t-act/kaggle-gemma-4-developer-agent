@@ -1,5 +1,7 @@
 origin: claude
 parent: expA003
+title: 1 体＋早めに提出
+category: 時間と予算
 hypothesis: "analyzer を外した expA003 に、expA005 の残りを見て早めに提出させる指示を足すと、2 つの効果（expA003 は fastapi_15589、expA005 は rich_4077 を新たに解いた）が重なって、expA003 の 7/30 を上回る"
 changes: "prompts/system.md に expA005 と同じ Budget Awareness の節（/tmp の使用、get_status による残りの確認、残り 60 秒未満かツール残り 5 回以下で submit_patch）を足した"
 tags: [agent-structure, prompt, no-lora]

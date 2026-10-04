@@ -1,5 +1,7 @@
 origin: human
 parent: exp009
+title: 探す役の出力上限 4096
+category: エージェントの構成
 hypothesis: "exp009 では探す役の文脈が 24k tokens まで膨らみ、出力の上限 8192 と合わせて 32k を超えて 4 件が落ちた。探す役の出力の上限だけを 4096 に下げれば、文脈に使える上限が 28k に広がって文脈長超過が消え、解決数が増える"
 changes: "探す役の生成設定を configs/sampling_locator.yaml に分け、max_output_tokens を 8192 から 4096 にした（他の役と root は 8192 のまま）"
 tags: [agents, sampling, no-lora]

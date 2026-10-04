@@ -1,5 +1,7 @@
 origin: claude
 parent: expA003
+title: 思考を切る
+category: 生成の設定
 hypothesis: "thinking を切ると、ツールを呼ぶ前の長い思考（平均が中央値の 2〜4 倍）がなくなり、時間切れが減って解決数が増える"
 changes: "configs/sampling.yaml の thinking_budget を 1024 から 0 にし、include_thoughts を false にした"
 tags: [sampling, thinking-off, no-lora]

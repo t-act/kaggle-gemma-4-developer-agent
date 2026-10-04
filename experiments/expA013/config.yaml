@@ -1,5 +1,7 @@
 origin: claude
 parent: expA012
+title: 最初の一手を skill に
+category: 場所の特定
 hypothesis: "expA012 で skill の呼び出しは通るようになったが、使ったのは 3/30 タスクだけだった。最初のツール呼び出しを run_repro か find_code に決めれば、全タスクで skill を使い、場所の特定が速く正確になって時間切れとファイル外しが減る"
 changes: "prompts/system.md の skill の節に、最初のツール呼び出しは run_skill_script（症状を起こせれば run_repro、できなければ find_code）にする一文を足し、Locate の再現の指示を python3 -c から run_repro に合わせた"
 tags: [skill, localization, no-lora]

@@ -1,5 +1,7 @@
 origin: claude
 parent: expA010
+title: skill swe-tools を足す
+category: 場所の特定
 hypothesis: "場所の特定と確認に使う定型の操作（定義と呼び出し元の表示、再現とトレースバックのコード表示、関連テストだけの実行）を skill のスクリプト 1 回にまとめれば、ツール呼び出しの回数と思考の時間が減り、時間切れと誤ったファイルの修正が減る"
 changes: "expA010 に skill swe-tools（find_code / run_repro / related_tests）を追加し、プロンプトに使い方の節を 1 つ足す"
 tags: [skill, localization, no-lora]

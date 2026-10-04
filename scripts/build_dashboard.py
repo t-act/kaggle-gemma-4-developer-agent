@@ -4,9 +4,12 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import yaml
+
 from src.bundle import agent_knobs, bundle_files, bundle_sha256, file_sha256
+from src.experiment import CATEGORIES
 from src.metric import paired_comparison, scheme_summaries
-from src.paths import AGENT_DIR, COMPETITION, DASHBOARD_PATH, EXPERIMENTS_DIR
+from src.paths import AGENT_DIR, COMPETITION, CONFIG_FILE, DASHBOARD_PATH, EXPERIMENTS_DIR
 from src.results import load_all, load_records
 from src.tasks import tasks_by_id
 from src.trajectory import CAUSES, end_reason, failure_causes, run_traces
@@ -20,11 +23,14 @@ def experiment_rows(report):
     for path, results, _, _ in report:
         exp_dir = path.parent
         knobs = agent_knobs(exp_dir / AGENT_DIR)
+        config = yaml.safe_load((exp_dir / CONFIG_FILE).read_text()) or {}
         rows.append(
             {
                 "exp_id": results["exp_id"],
                 "origin": results["origin"],
                 "parent": results["parent"],
+                "title": config.get("title") or "",
+                "category": config.get("category") or "",
                 "created_at": results["created_at"],
                 "hypothesis": results["hypothesis"],
                 "changes": results["changes"],
@@ -54,7 +60,6 @@ def experiment_rows(report):
             if parent is not None and scheme in parent["schemes"]
         }
     return rows
-
 
 
 def failure_analysis(report):
@@ -99,6 +104,7 @@ def main():
     payload = {
         "competition": COMPETITION,
         "generated_at": datetime.now().astimezone().strftime("%Y-%m-%d %H:%M"),
+        "categories": CATEGORIES,
         "experiments": experiment_rows(report),
         "analysis": failure_analysis(report),
     }

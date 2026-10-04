@@ -1,5 +1,7 @@
 origin: claude
 parent: expA012
+title: コマンドに timeout 20
+category: 時間と予算
 hypothesis: "dev30 の 17 run で、再現やテストのコマンドが固まって run_command の制限 180 秒まで待つ例が繰り返し起きていた（fastapi_14258 は 7 run）。Python と pytest のコマンドに timeout 20 を付けさせ、固まったこと自体を症状として扱わせれば、待ち時間が修正に回り、時間切れと持ち時間の超過が減って解決数が増える"
 changes: "prompts/system.md に、Python と pytest のコマンドに timeout 20 を付け、終了コード 124 を症状として扱う節を足した"
 tags: [prompt, time, no-lora]

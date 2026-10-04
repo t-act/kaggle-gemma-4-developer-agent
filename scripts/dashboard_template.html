@@ -109,15 +109,20 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .marker.claude { background: var(--series-claude); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .chart-box { position: relative; height: 260px; background: var(--surface-soft); border-radius: var(--r-lg); padding: var(--s-md); }
 .card { border: 1px solid var(--hairline); border-radius: var(--r-lg); margin-bottom: var(--s-xs); scroll-margin-top: 16px; background: transparent; }
-.card > summary { list-style: none; padding: 12px var(--s-md); font-size: 14px; }
+.card > summary { list-style: none; padding: 7px var(--s-md); font-size: 14px; }
 .card > summary::-webkit-details-marker { display: none; }
 .card > summary::before { content: "▸"; color: var(--muted); margin-right: 8px; display: inline-block; transition: transform .15s; }
 .card[open] > summary::before { transform: rotate(90deg); }
 .card .body { padding: 0 var(--s-md) var(--s-md); }
 .best { font: 600 11px/1 var(--font-sans); color: var(--canvas); background: var(--primary); border-radius: var(--r-pill); padding: 3px 7px; margin-right: 8px; }
 .card.flash { box-shadow: 0 0 0 2px var(--primary); }
-.card-head { display: inline-grid; grid-template-columns: 120px 170px 220px 80px 1fr; gap: var(--s-md); align-items: baseline; width: calc(100% - 24px); }
-.card-head h3 { margin: 0; font: 600 15px var(--font-mono); color: var(--ink); }
+.card-head, .list-head { display: inline-grid; grid-template-columns: 130px minmax(0, 1fr) 70px 130px 50px; gap: var(--s-md); align-items: baseline; width: calc(100% - 24px); }
+.list-head { margin-left: calc(var(--s-md) + 18px); font-size: 12px; color: var(--muted); padding-bottom: 4px; }
+.card-head .title { color: var(--body-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-head .num { text-align: left; }
+.group-title { font-size: 15px; font-weight: 600; color: var(--body-strong); margin: var(--s-lg) 0 var(--s-xs); }
+.group-title .caption { font-weight: 400; margin-left: 6px; }
+.card-head h3 { margin: 0; font: 600 14px var(--font-mono); color: var(--ink); white-space: nowrap; }
 .stat { font-size: 13px; color: var(--muted); }
 .stat b { color: var(--ink); font: 500 16px var(--font-mono); }
 .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-md); margin-top: var(--s-md); font-size: 14px; }
@@ -131,13 +136,10 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .tree a { color: var(--ink); font: 600 14px var(--font-mono); text-decoration: none; cursor: pointer; }
 .tree a:hover { text-decoration: underline; }
 .tree .node-info { margin-left: 10px; font-size: 13px; color: var(--muted); }
-.warn { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
-.warn-label { color: var(--status-critical); font-weight: 600; }
-.warn code { font: 12px var(--font-mono); background: var(--surface-soft); border: 1px solid var(--hairline); border-radius: var(--r-sm); padding: 1px 6px; }
 .findings { margin: 4px 0 0; padding-left: 1.2em; font-size: 14px; }
 .findings li { margin: 2px 0; }
 .card .table-wrap { border: 0; border-radius: 0; }
-@media (max-width: 720px) { .card-head { grid-template-columns: 1fr 1fr; } .card-grid { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .card-head { grid-template-columns: 1fr 1fr; } .card-head .title { grid-column: 1 / -1; grid-row: 2; white-space: normal; } .list-head { display: none; } .card-grid { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .tiles { grid-template-columns: 1fr; } }
 .cause td, .cause th { padding: 5px 8px; font-size: 13px; text-align: center; white-space: nowrap; }
 .cause td.l, .cause th.l { text-align: left; }
@@ -205,17 +207,6 @@ const derived = new Set(["予算" + SEP + "12 時間の見積もり（h）"]);
 const marker = o => `<span class="marker ${o}" aria-hidden="true"></span>`;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
-function changedKeys(e) {
-  const p = byId[e.parent];
-  if (!p) return null;
-  const a = knobMap(e), b = knobMap(p);
-  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => !derived.has(k) && a[k] !== b[k]);
-}
-function changedFiles(e) {
-  const p = byId[e.parent];
-  if (!p) return null;
-  return [...new Set([...Object.keys(e.files), ...Object.keys(p.files)])].filter(f => e.files[f] !== p.files[f]).sort();
-}
 
 function jumpTo(id) {
   const card = document.getElementById(`exp-${id}`);
@@ -306,43 +297,50 @@ function knobTable(e) {
   return `<div class="table-wrap"><table class="knobs"><thead><tr><th>項目</th><th>値</th>${parent ? `<th>親（${esc(e.parent)}）</th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
+// 一覧は分類ごとに見出しを立て、1 実験 1 行（ID・一言・解決・親との差・LB）にする。詳細は行を開くと出る
+function cardRow(e, bestRate) {
+  const s = e.schemes[current], vs = e.vs_parent[current];
+  const isBest = s && s.rate === bestRate;
+  // 親との差は件数と勝敗で出す。率と p 値は 1 run の比較では読みにくいため
+  const d = vs ? Math.round(vs.delta * vs.n) : null;
+  const diff = vs ? `<b class="${d > 0 ? "good" : d < 0 ? "bad" : ""}">${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)}</b> <span class="dim">${vs.wins}勝${vs.losses}敗</span>` : '<span class="dim">—</span>';
+  const title = e.title || e.changes;
+  return `<details class="card" id="exp-${esc(e.exp_id)}">
+    <summary><span class="card-head">
+      <h3>${marker(e.origin)}${esc(e.exp_id)}${isBest ? ' <span class="best">BEST</span>' : ""}</h3>
+      <span class="title" title="${esc(title)}">${esc(title)}${e.failed_runs.length ? ` <span class="bad">失敗 run ${e.failed_runs.length}</span>` : ""}</span>
+      <span class="stat num">${s ? `<b>${s.resolved}</b>/${s.n}` : "—"}</span>
+      <span class="stat num">${diff}</span>
+      <span class="stat num">${e.lb.public != null ? `<b>${e.lb.public.toFixed(2)}</b>` : ""}</span>
+    </span></summary>
+    <div class="body">
+    <div class="card-grid">
+      <div><h4>変更（親 ${e.parent ? `<a data-jump="${esc(e.parent)}" href="#exp-${esc(e.parent)}">${esc(e.parent)}</a>` : "なし"}）</h4>${esc(e.changes)}</div>
+      <div><h4>仮説</h4>${esc(e.hypothesis)}</div>
+      <div style="grid-column: 1 / -1"><h4>所見</h4>${findings(e.conclusion, true) || '<span class="dim">未記入</span>'}</div>
+    </div>
+    <details><summary>設定（親と違う値に色）</summary>${knobTable(e)}</details>
+    ${Object.entries(e.prompts).map(([n, t]) => {
+      const same = byId[e.parent] && byId[e.parent].prompts[n] === t;
+      return `<details><summary>プロンプト: ${esc(n)}${same ? ' <span class="dim">（親と同じ）</span>' : byId[e.parent] ? ' <span class="tag">変更あり</span>' : ""}</summary><pre>${esc(t)}</pre></details>`;
+    }).join("")}
+    </div>
+  </details>`;
+}
+
 function renderCards() {
   const bestRate = Math.max(-1, ...exps.filter(e => e.schemes[current]).map(e => e.schemes[current].rate));
-  document.getElementById("cards").innerHTML = [...exps].reverse().map(e => {
-    const s = e.schemes[current], vs = e.vs_parent[current];
-    const c = changedKeys(e), f = changedFiles(e);
-    const change = c === null ? '<span class="dim">基準</span>'
-      : !c.length ? '<span class="bad">変更なし</span>'
-      : c.map(k => `<span class="tag">${esc(k.split(SEP)[1])}</span>`).join("")
-        + (f.length > 1 ? `<div class="warn"><span class="warn-label">${f.length} ファイルを変更</span>${f.map(x => `<code>${esc(x)}</code>`).join("")}</div>` : "");
-    const rate = s ? `<b>${pct(s.rate)}</b> ${s.resolved}/${s.n}` : "<b>—</b>";
-    const diff = vs ? `<b class="${vs.delta > 0 ? "good" : vs.delta < 0 ? "bad" : ""}">${vs.delta >= 0 ? "+" : ""}${pct(vs.delta)}</b> p=${vs.p.toFixed(2)}` : "";
-    const isBest = s && s.rate === bestRate;
-    // 構成を変えると項目が大量に並ぶため、一覧では先頭の 3 つだけを出す。全部は開いたときに見える
-    const names = c ? c.map(k => k.split(SEP)[1].split(": ").pop()).filter((x, i, a) => a.indexOf(x) === i) : [];
-    const short = names.length ? `<span class="dim caption">${esc(names.slice(0, 3).join(", "))}${names.length > 3 ? ` ほか ${names.length - 3} 項目` : ""}</span>` : "";
-    return `<details class="card" id="exp-${esc(e.exp_id)}">
-      <summary><span class="card-head">
-        <h3>${marker(e.origin)}${esc(e.exp_id)}</h3>
-        <span class="stat"><span class="best"${isBest ? "" : ' style="visibility:hidden"'}>BEST</span>${rate}</span>
-        <span class="stat">${e.parent ? `<span class="mono">← ${esc(e.parent)}</span> ${diff}` : '<span class="dim">基準</span>'}</span>
-        <span class="stat">${e.lb.public != null ? `LB <b>${e.lb.public.toFixed(2)}</b>` : ""}</span>
-        <span>${short}${e.failed_runs.length ? ` <span class="stat bad">失敗 run ${e.failed_runs.length}</span>` : ""}</span>
-      </span></summary>
-      <div class="body">
-      <div class="card-grid">
-        <div><h4>変更（親 ${esc(e.parent ?? "なし")}）</h4>${change}</div>
-        <div><h4>仮説</h4>${esc(e.hypothesis)}</div>
-        <div style="grid-column: 1 / -1"><h4>所見</h4>${findings(e.conclusion, true) || '<span class="dim">未記入</span>'}</div>
-      </div>
-      <details><summary>設定</summary>${knobTable(e)}</details>
-      ${Object.entries(e.prompts).map(([n, t]) => {
-        const same = byId[e.parent] && byId[e.parent].prompts[n] === t;
-        return `<details><summary>プロンプト: ${esc(n)}${same ? ' <span class="dim">（親と同じ）</span>' : byId[e.parent] ? ' <span class="tag">変更あり</span>' : ""}</summary><pre>${esc(t)}</pre></details>`;
-      }).join("")}
-      </div>
-    </details>`;
+  const cats = [...(data.categories || []), "未分類"];
+  const groups = cats.map(c => [c, exps.filter(e => (e.category || "未分類") === c)]).filter(([, es]) => es.length);
+  const head = '<div class="list-head"><span>ID</span><span>変更</span><span>解決</span><span>親との差</span><span>LB</span></div>';
+  const box = document.getElementById("cards");
+  box.innerHTML = head + groups.map(([c, es]) => {
+    const rates = es.filter(e => e.schemes[current]).map(e => e.schemes[current]);
+    const top = rates.length ? rates.reduce((a, x) => (x.rate > a.rate ? x : a)) : null;
+    return `<div class="group-title">${esc(c)}<span class="caption">${es.length} 本${top ? ` ・ 最高 ${top.resolved}/${top.n}` : ""}</span></div>`
+      + es.map(e => cardRow(e, bestRate)).join("");
   }).join("");
+  box.querySelectorAll("h4 a[data-jump]").forEach(a => a.onclick = ev => { ev.preventDefault(); jumpTo(a.dataset.jump); });
 }
 
 function renderMatrix() {
@@ -370,8 +368,7 @@ function renderTree() {
   const treeBest = Math.max(-1, ...exps.filter(e => e.schemes[current]).map(e => e.schemes[current].rate));
   const node = e => {
     const sc = e.schemes[current];
-    const names = changedKeys(e);
-    const what = names === null ? "基準" : [...new Set(names.map(k => k.split(SEP)[1].split(": ").pop()))].slice(0, 3).join(", ");
+    const what = e.title || (e.parent ? "" : "基準");
     const kids = children.get(e.exp_id) || [];
     return `<li>${marker(e.origin)}<a data-jump="${esc(e.exp_id)}">${esc(e.exp_id)}</a>`
       + `<span class="node-info">${sc && sc.rate === treeBest ? '<span class="best">BEST</span>' : ""}<b class="mono">${sc ? pct(sc.rate) : "—"}</b> ・ ${esc(what)}</span>`

@@ -1,5 +1,7 @@
 origin: claude
 parent: expA012
+title: 出力上限 8192→4096
+category: 生成の設定
 hypothesis: "expA010〜012 で毎回 3〜4 タスクが 1 回の生成に 150 秒以上を使って時間切れになっている。max_output_tokens を 8192 から 4096 に下げて 1 回の生成を約 100 秒以内に抑えれば、時間切れが減って解決数が増える"
 changes: "configs/sampling.yaml の max_output_tokens を 8192 から 4096 にした"
 tags: [sampling, no-lora]

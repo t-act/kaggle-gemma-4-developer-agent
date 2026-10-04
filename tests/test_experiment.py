@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from conftest import SMOKE, SMOKE_IDS, USAGE, make_env, make_record
 
@@ -94,7 +96,7 @@ def test_regrade_の集計が_records_と食い違うと検証で見つかる(ex
 
 def test_仮説が空の実験は評価を始めない(exp_dir):
     config = exp_dir / "config.yaml"
-    config.write_text(config.read_text().replace(config.read_text().splitlines()[2], 'hypothesis: ""'))
+    config.write_text(re.sub(r"^hypothesis:.*$", 'hypothesis: ""', config.read_text(), flags=re.MULTILINE))
 
     with pytest.raises(ValueError, match="hypothesis"):
         run_once(exp_dir)

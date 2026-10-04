@@ -1,5 +1,7 @@
 origin: claude
 parent: expA013
+title: 期待する挙動を書いて照らす
+category: 直し方と確認
 hypothesis: "expA013 で解けずに出したパッチは、issue が求める挙動との差を確かめずに提出していた。直す前に期待する入出力を notes に 1 行書かせ、直した後に run_repro で同じ例を走らせて一致するまで提出させなければ、誤った直し方が減って解決数が増える"
 changes: "prompts/system.md の notes に expected: の行（直す前に書く）を足し、Verify を run_repro で同じ例を走らせて expected: と一致を確かめる指示に置き換えた"
 tags: [prompt, verify, no-lora]

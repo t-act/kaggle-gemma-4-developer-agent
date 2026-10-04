@@ -31,6 +31,8 @@ from src.results import (
 from src.stack import stack_record
 
 CONFIG_KEYS = {"origin", "parent", "hypothesis", "changes", "tags"}
+# ダッシュボードの実験一覧で、分類の見出しと 1 行の要約に使う。任意で、results.json には写さない
+CATEGORIES = ["基準", "生成の設定", "時間と予算", "場所の特定", "直し方と確認", "エージェントの構成", "LoRA"]
 # 実験の記録はコードではないため dirty 判定から外す。外さないと run を続けて回すたびに、
 # 直前の run の results.json やダッシュボードだけで -dirty が付いてしまう
 RECORD_PATHSPECS = [
@@ -152,6 +154,10 @@ def check_config(exp_dir, known_ids):
         for key in ("hypothesis", "changes"):
             if not str(config[key] or "").strip():
                 warns.append(f"{CONFIG_FILE} の {key} が空。記入するまで EvalRun は実行しない")
+        if config.get("category") not in (None, "", *CATEGORIES):
+            errors.append(f"category {config['category']!r} は {CATEGORIES} のどれでもない")
+        if not isinstance(config.get("title") or "", str):
+            errors.append("title が文字列でない")
 
     agent_dir = exp_dir / AGENT_DIR
     if not agent_dir.is_dir():

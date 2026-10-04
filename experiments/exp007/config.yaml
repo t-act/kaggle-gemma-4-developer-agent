@@ -1,5 +1,7 @@
 origin: human
 parent: expA017
+title: 指揮役＋探す・直す・確かめる役
+category: エージェントの構成
 hypothesis: "探す・直す・確かめるを別々の文脈の専門役に分け、指揮役（root）がそれぞれを呼んで最後に提出すれば、各役の文脈が小さく保たれて要約による迷走が消え、確かめで誤りが見つかれば 1 回だけ直し直せるので、解決数が増える"
 changes: "agent.yaml を指揮役（root、get_status と submit_patch だけ）＋探す役（locator_agent）・直す役（fixer_agent）・確かめる役（verifier_agent、必要なときだけ）の構成にした。各役のプロンプトを新しく書き、報告の書式を決めた"
 tags: [agents, localization, no-lora]
