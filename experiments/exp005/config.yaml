@@ -1,5 +1,5 @@
 origin: human
-parent: exp004
-hypothesis: "skill を最初に必ず呼び、直す場所が分からなければ打ち切ることで、見込みのないタスクの時間を抑え、固まるコマンドを timeout 20 で断ち、持ち時間を 6 分に延ばして難しいタスクに時間を当てれば、解決数が増える（人間の判断で複数の変更を重ねた）"
-changes: "exp004（skill を最初に必ず呼ぶ＋場所が分からなければ打ち切る）に、expA017 の timeout 20 の節を足し、max_time_minutes を 4.5 から 6.0 にしてプロンプトの時間の目安を合わせた（変更は 2 点）"
+parent: expA019
+hypothesis: "持ち時間を 6 分にした expA019 の上で、skill を最初に必ず呼び、直す場所が分からなければ打ち切らせれば、見込みのないタスクの時間を抑えて場所の特定が速くなり、解決数が増える"
+changes: "expA019（timeout 20、持ち時間 6 分）との差は、skill を最初に必ず呼ばせる指示、skill で直す場所が分からなければ 6 回までの追加の探索で打ち切る節、Locate の再現を run_repro に合わせた書き換え（exp003・exp004 の内容）。作成は exp004 から複製"
 tags: [prompt, budget, time, no-lora]
