@@ -1,0 +1,5 @@
+origin: human
+parent: expA017
+hypothesis: "1 体のエージェントは探索の出力で文脈が膨らみ、14k tokens で要約されると探した内容を忘れて検索をやり直していた。探す役（locator_agent）を別の文脈に切り出し、直す役は短い報告（ファイル・行・関数・原因・直し方）だけを受け取るようにすれば、要約による迷走が消えて場所の特定と修正が安定し、解決数が増える"
+changes: "agent.yaml を直す役（root）＋探す役（agent_tool: locator_agent）の構成にした。root からグラフ系のツールを外し、プロンプトの skill と Locate の節を『最初に locator_agent を呼び、自分では探さない』に置き換えた。locator は run_command・read_file・search_similar_code・skill を持ち、12 回以内で報告する"
+tags: [agents, localization, no-lora]
