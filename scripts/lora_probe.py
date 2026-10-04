@@ -5,8 +5,13 @@
 3. ベースとアダプタに同じプロンプトを temperature 0 で投げ、出力が変わるかを見る
 4. アダプタに約 20k tokens のプロンプトを投げ、通るか（KV キャッシュが縮んで止まらないか）を見る
 結果は data/lora_probe.json に書く。
+
+既定は Colab で確かめたときの設定（rank 4、q_proj・o_proj、GPU メモリ 0.90）。
+Kaggle の 4xL4 では、学習中のアダプタと同じ形（--rank 16 --modules all）と採点と同じ GPU メモリ 0.80 で回す。
+--adapter-dir を渡すと、乱したアダプタの代わりに学習済みのアダプタで確かめる。
 """
 
+import argparse
 import json
 import re
 import shutil
@@ -20,9 +25,11 @@ from src.runner import default_model_path, start_vllm
 
 OUT = PROJECT_ROOT / "data" / "lora_probe.json"
 ADAPTER = "probe_lora"
-RANK = 4
-MODULES = ("q_proj", "o_proj")
-_SHAPE_KEY = re.compile(r"language_model\.layers\.(\d+)\.self_attn\.(q_proj|o_proj)\.weight_shape$")
+ALL_MODULES = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
+_SHAPE_KEY = re.compile(
+    r"language_model\.layers\.(\d+)\.(?:self_attn|mlp)\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)\.weight_shape$"
+)
+_PARENT = {m: "self_attn" if m.endswith(("q_proj", "k_proj", "v_proj", "o_proj")) else "mlp" for m in ALL_MODULES}
 
 
 def module_shapes(model_dir):
@@ -43,16 +50,18 @@ def module_shapes(model_dir):
 PROMPT = "List the first ten prime numbers, separated by commas."
 
 
-def make_adapter(root, shapes):
+def make_adapter(root, shapes, rank, modules):
     import torch
     from safetensors.torch import save_file
 
     torch.manual_seed(0)
     tensors = {}
     for (layer, module), (out, inp) in sorted(shapes.items()):
-        prefix = f"base_model.model.model.language_model.layers.{layer}.self_attn.{module}"
-        tensors[f"{prefix}.lora_A.weight"] = (torch.randn(RANK, inp) * 0.5).to(torch.bfloat16)
-        tensors[f"{prefix}.lora_B.weight"] = (torch.randn(out, RANK) * 0.5).to(torch.bfloat16)
+        if module not in modules:
+            continue
+        prefix = f"base_model.model.model.language_model.layers.{layer}.{_PARENT[module]}.{module}"
+        tensors[f"{prefix}.lora_A.weight"] = (torch.randn(rank, inp) * 0.5).to(torch.bfloat16)
+        tensors[f"{prefix}.lora_B.weight"] = (torch.randn(out, rank) * 0.5).to(torch.bfloat16)
     d = root / "adapters" / ADAPTER
     d.mkdir(parents=True)
     save_file(tensors, str(d / "adapter_model.safetensors"))
@@ -60,11 +69,11 @@ def make_adapter(root, shapes):
         "base_model_name_or_path": "google/gemma-4-31b-it-qat-w4a16-ct",
         "peft_type": "LORA",
         "task_type": "CAUSAL_LM",
-        "r": RANK,
-        "lora_alpha": 2 * RANK,
+        "r": rank,
+        "lora_alpha": 2 * rank,
         "lora_dropout": 0.0,
         "bias": "none",
-        "target_modules": list(MODULES),
+        "target_modules": list(modules),
         "inference_mode": True,
     }
     (d / "adapter_config.json").write_text(json.dumps(config, indent=2))
@@ -103,18 +112,35 @@ def served_models(base_url):
 
 
 def main():
-    result = {}
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--rank", type=int, default=4)
+    parser.add_argument("--modules", default="q_proj,o_proj", help="カンマ区切り、または all（学習と同じ 7 種）")
+    parser.add_argument("--gpu-mem", type=float, default=0.90)
+    parser.add_argument(
+        "--adapter-dir",
+        type=Path,
+        help="学習済みのアダプタ（adapter_config.json と adapter_model.safetensors のあるディレクトリ）",
+    )
+    args = parser.parse_args()
+    modules = ALL_MODULES if args.modules == "all" else tuple(args.modules.split(","))
+    result = {"rank": args.rank, "modules": list(modules), "gpu_memory_utilization": args.gpu_mem}
     with tempfile.TemporaryDirectory() as td:
         agent = Path(td) / "agent"
         agent.mkdir()
         model_dir = default_model_path()
-        shapes = module_shapes(model_dir)
-        result["perturbed_modules"] = len(shapes)
-        result["distinct_shapes"] = sorted({str(s) for s in shapes.values()})
-        if not shapes:
-            raise SystemExit("weight_shape が見つからず、全層の形が分からない")
-        make_adapter(agent, shapes)
-        server, _, record = start_vllm(agent, model_dir, 0.90, "auto", 32768)
+        if args.adapter_dir:
+            dest = agent / "adapters" / ADAPTER
+            shutil.copytree(args.adapter_dir, dest)
+            result["adapter_source"] = str(args.adapter_dir)
+            result["rank"] = json.loads((dest / "adapter_config.json").read_text())["r"]
+        else:
+            shapes = module_shapes(model_dir)
+            result["perturbed_modules"] = sum(1 for (_, m) in shapes if m in modules)
+            result["distinct_shapes"] = sorted({str(s) for (_, m), s in shapes.items() if m in modules})
+            if not result["perturbed_modules"]:
+                raise SystemExit("weight_shape が見つからず、全層の形が分からない")
+            make_adapter(agent, shapes, args.rank, modules)
+        server, _, record = start_vllm(agent, model_dir, args.gpu_mem, "auto", 32768)
         try:
             result["vllm"] = record
             log = Path(server.log_path).read_text(errors="replace")
