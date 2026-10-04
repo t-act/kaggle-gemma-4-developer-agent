@@ -1,0 +1,7 @@
+origin: human
+parent: expA017
+title: SWE-rebench の記録で LoRA
+category: LoRA
+hypothesis: "プロンプト・予算・道具・構成の調整は出尽くし、残る失敗は場所の外しと直し方の誤りで、指示を足しても減らなかった。SWE-rebench の解決済みの記録（Qwen3-Coder-480B、評価の 4 リポジトリを除く）でエージェントの応答を LoRA で学習すれば、モデル自体の探索と修正の振る舞いが良くなり解決数が増える"
+changes: "agent/adapters/sft_v2_500/ に LoRA のアダプタ（r=16、言語モデルの q/k/v/o/gate/up/down、bf16 で学習）を置き、agent.yaml に adapter: sft_v2_500 を足した。学習は scripts/train_lora.py で、data/external/swe_rebench_oh/sft_v2.jsonl のうち 1.6 万 tokens 以内の記録からタスクの多様さを優先して選んだ 500 件（374 タスク）を 1 周（63 回の更新、損失 0.83→0.32）。プロンプトや予算は expA017 のまま。アダプタは gitignore で、評価のとき colab.py が VM へ送る"
+tags: [lora, sft, swe-rebench]

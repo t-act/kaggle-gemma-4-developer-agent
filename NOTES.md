@@ -41,6 +41,7 @@
 - Kaggle ノートブックで選べる accelerator は GPU T4×2 と TPU v5e-8 だけで、4×L4 は使えない（2026-10-03、ブラウザの設定で確認）。API で NvidiaL4X4・NvidiaL4 を指定しても、何も言わずに T4×2 に置き換わる。T4 は bfloat16 を使えず、31B の vLLM が起動しない。採点機の時間は Kaggle では測れない
 - LoRA の配線（2026-10-04、Colab G4・wheelhouse-2026-09-30、scripts/lora_probe.py）: 全層（60 層）の q_proj・o_proj（計 120、形は 8192/16384 系の 4 種）を乱したアダプタで出力が崩れ、アダプタは採点と同じ vLLM の経路で効く。0 層目だけを乱したときは出力が変わらなかった（効きが小さすぎた）。アダプタありで 20k tokens のプロンプトが通り、KV キャッシュは 67,280 tokens（GPU 1 枚）
 - LoRA の学習データ v1（2026-10-04、scripts/convert_trajectories.py、出力は data/external/swe_rebench_oh/sft_v1.jsonl で gitignore）: SWE-rebench の OpenHands の記録 67,074 件のうち解決 32,161 件から、評価の 4 リポジトリを除き、think・task_tracker を捨てて呼び出し 35 回以内に収まる 2,454 件（833 タスク）を変換し、1 タスク 3 件までの 1,656 件を書き出した。長さは中央値 約 6.5 万字（約 1.8 万 tokens）。システムプロンプトと依頼文は expA017 の trace の形、ツールの結果は採点側の JSON の形、作業用スクリプトは /tmp に置いた形に直した。OpenHands の段取り（README や pyproject を読む、テストを走らせる、再現スクリプトを書く）はそのまま残っている
+- LoRA の本番の学習（2026-10-04〜05、Colab G4、scripts/train_lora.py）: 土台は gemma-4-31b-it-qat-q4_0-unquantized（46.4GB、Kaggle Models）を bf16 で読み、r=16 で言語モデルの q/k/v/o/gate/up/down に LoRA。sft_v2 のうち 1.6 万 tokens 以内から多様さ優先で 500 件（374 タスク、730 万 tokens、学習対象 250 万 tokens）を 1 周、63 回の更新で損失 0.83→0.32。毎秒約 307 tokens、最大 83.4GB、約 7 時間・約 70 CU。4bit（QLoRA）は毎秒約 140 tokens で約 2 倍遅かった。アダプタは 490MB（fp32 で保存、820 個の重み）で data/lora/sft_v2_500/ と step_31/（約 250 件の時点）に置いた
 
 ## 仮説
 
