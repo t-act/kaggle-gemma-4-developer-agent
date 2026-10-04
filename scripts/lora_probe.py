@@ -70,7 +70,7 @@ def chat(base_url, model, content, max_tokens):
         "chat_template_kwargs": {"enable_thinking": False},
     }
     req = urllib.request.Request(
-        f"{base_url}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"}
+        f"{base_url}/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"}
     )
     started = time.perf_counter()
     try:
@@ -88,7 +88,7 @@ def chat(base_url, model, content, max_tokens):
 
 
 def served_models(base_url):
-    with urllib.request.urlopen(f"{base_url}/v1/models", timeout=30) as r:
+    with urllib.request.urlopen(f"{base_url}/models", timeout=30) as r:
         return [m["id"] for m in json.loads(r.read())["data"]]
 
 
