@@ -1,0 +1,9 @@
+name: locator_agent
+description: Finds where in the repository the issue must be fixed and returns a short report (file, lines, function, cause, fix). Pass the full issue text as the request.
+model: gemma-4-31b-it-qat-w4a16-ct
+instruction: !include ../prompts/locator.md
+tools:
+  - read_file
+skills:
+  - skills/swe-tools
+generate_content_config: !include ../configs/sampling.yaml
