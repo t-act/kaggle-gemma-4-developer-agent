@@ -264,6 +264,12 @@ def fetch(exp, session):
 
 def evaluate(args):
     push(args)
+    # アダプタは gitignore で git bundle に入らないので、評価の前に VM へ直接送る
+    adapters = EXPERIMENTS_DIR / args.exp / "agent" / "adapters"
+    for f in sorted(adapters.rglob("*")) if adapters.exists() else []:
+        if f.is_file():
+            rel = f.relative_to(PROJECT_ROOT)
+            upload_large(f, f"{REMOTE_REPO}/{rel}", args.session)
     flags = (
         f"--exp {shlex.quote(args.exp)} --evalset {shlex.quote(args.evalset)} --time-scale {args.time_scale}"
         f" --concurrency {args.concurrency}"
