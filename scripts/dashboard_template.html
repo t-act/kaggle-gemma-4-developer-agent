@@ -276,7 +276,7 @@ function renderTrend() {
     { type: "line", label: "解決率", data: done.map(e => at(e, e.schemes[current].rate)), borderColor: css("--ink"), borderWidth: 1, fill: false, order: 1, isRate: true,
       pointStyle: done.map(e => e.origin === "claude" ? "triangle" : "circle"),
       pointBackgroundColor: done.map(e => series[e.origin] ?? css("--ink")), pointBorderWidth: 0, pointHoverBorderWidth: 0, pointBorderColor: "transparent",
-      pointRadius: done.map(e => (e.origin === "claude" ? 6 : 5) + (e.schemes[current].rate === topRate ? 4 : 0)), pointHoverRadius: 8, pointHitRadius: 14 },
+      pointRadius: done.map(e => (e.origin === "claude" ? 4 : 3.5) + (e.schemes[current].rate === topRate ? 2.5 : 0)), pointHoverRadius: 6, pointHitRadius: 14 },
   ];
   chart = new Chart(canvas, {
     data: { datasets },
@@ -550,7 +550,7 @@ function renderOverview() {
         { type: "line", isRate: true, data: pts.map((p, i) => ({ x: p.x, y: vals[i], p })), borderColor: ink, borderWidth: 1, order: 1,
           pointStyle: pts.map(p => p.exp.origin === "claude" ? "triangle" : "circle"),
           pointBackgroundColor: pts.map(p => series[p.exp.origin] ?? ink), pointBorderColor: sel.map(s => s ? ink : "transparent"), pointBorderWidth: sel.map(s => s ? 2 : 0),
-          pointRadius: sel.map(s => s ? 7 : 4.5), pointHoverRadius: 6, pointHitRadius: 10 },
+          pointRadius: sel.map(s => s ? 6 : 3.5), pointHoverRadius: 6, pointHitRadius: 10 },
       ] },
       options: {
         maintainAspectRatio: false, animation: false,
