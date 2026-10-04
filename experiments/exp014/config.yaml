@@ -1,0 +1,7 @@
+origin: human
+parent: expA019
+title: "持ち時間 6 分にツール回数とターン数も合わせる"
+category: 時間と予算
+hypothesis: "expA019 は持ち時間を 6 分に延ばしたが、ツール 40 回の上限で終わるタスクが 5→7 件に増え、時間が余っても回数で止まっていた。ツール回数とターン数も同じ比率で延ばせば、延ばした時間を使い切れて解決数が増える"
+changes: "予算を 1 点として変えた。eval_config.yaml の max_tool_calls を 40 から 55、max_turns を 50 から 70 にし、プロンプトの回数の目安（編集は 27→37 回目まで、提出は約 34→47 回で）を合わせた"
+tags: [budget, time, no-lora]
