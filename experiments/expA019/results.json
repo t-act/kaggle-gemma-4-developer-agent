@@ -1,0 +1,136 @@
+{
+  "exp_id": "expA019",
+  "origin": "claude",
+  "parent": "expA017",
+  "created_at": "2026-10-03T23:51:24+00:00",
+  "hypothesis": "expA017 は timeout 20 で持ち時間の超過がなくなり、120 タスクの採点時間に余裕ができた（中央値 9.5〜10 時間）。未解決 21 件のうち 8 件は時間切れ。1 タスクの持ち時間を 4.5 分から 6 分に延ばせば、時間切れのタスクが仕上がって解決数が増える",
+  "changes": "eval_config.yaml の max_time_minutes を 4.5 から 6.0 にし、プロンプトの時間の目安（約 4 分→5.5 分、240 秒→330 秒、編集は 20→27 回目まで、提出は 25→34 回で）を合わせた",
+  "tags": [
+    "budget",
+    "time",
+    "no-lora"
+  ],
+  "agent": {
+    "bundle_sha256": "8734a753882c8196bfedef01cf4fc1193160003be417a94f117f829aa0e7a3a4",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 6.0,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md",
+      "skills/swe-tools/SKILL.md",
+      "skills/swe-tools/scripts/_common.py",
+      "skills/swe-tools/scripts/find_code.py",
+      "skills/swe-tools/scripts/related_tests.py",
+      "skills/swe-tools/scripts/run_repro.py"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-03T23:51:24+00:00",
+      "finished_at": "2026-10-04T00:35:32+00:00",
+      "wall_time_sec": 2647.2,
+      "git_hash": "169fdfd",
+      "bundle_sha256": "8734a753882c8196bfedef01cf4fc1193160003be417a94f117f829aa0e7a3a4",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 6.0,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 206.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 854,
+        "llm_calls": 925,
+        "total_tokens": 0,
+        "agent_seconds_mean": 234.9,
+        "decode_tok_s": 120.2
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 6,
+        "n": 30,
+        "rate": 0.2,
+        "graded_at": "2026-10-04T09:46:10+09:00",
+        "mismatches": [
+          "rich_3006",
+          "rich_3043",
+          "rich_3521",
+          "rich_3882",
+          "rich_3894",
+          "rich_3905"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（並列 3）で Docker 再採点 6/30（20.0%）。親の expA017（9/30）から 1 勝 4 敗（rich_3521 を解き、fastapi_15589・rich_3278・rich_3506・rich_4075 を落とした）。時間切れは 8→5 件に減ったが、ツール 40 回の上限で終わったタスクが 5→7 件に増え、誤ったパッチの提出も増えた。平均 211→235 秒、最長 364 秒。持ち時間を延ばしても上積みは見えない"
+}
