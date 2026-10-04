@@ -375,13 +375,14 @@ function renderTree() {
     if (!children.has(key)) children.set(key, []);
     children.get(key).push(e);
   }
+  const treeBest = Math.max(-1, ...exps.filter(e => e.schemes[current]).map(e => e.schemes[current].rate));
   const node = e => {
     const sc = e.schemes[current];
     const names = changedKeys(e);
     const what = names === null ? "基準" : [...new Set(names.map(k => k.split(SEP)[1].split(": ").pop()))].slice(0, 3).join(", ");
     const kids = children.get(e.exp_id) || [];
     return `<li>${marker(e.origin)}<a data-jump="${esc(e.exp_id)}">${esc(e.exp_id)}</a>`
-      + `<span class="node-info"><b class="mono">${sc ? pct(sc.rate) : "—"}</b> ・ ${esc(what)}</span>`
+      + `<span class="node-info">${sc && sc.rate === treeBest ? '<span class="best">BEST</span>' : ""}<b class="mono">${sc ? pct(sc.rate) : "—"}</b> ・ ${esc(what)}</span>`
       + (kids.length ? `<ul>${kids.map(node).join("")}</ul>` : "") + "</li>";
   };
   const tree = document.getElementById("tree");
