@@ -1,0 +1,7 @@
+origin: claude
+parent: expA017
+title: ""
+category: 時間と予算
+hypothesis: "採点側は全タスクにコードのグラフと埋め込みを用意しているが、expA017 ではグラフのツールが 30 タスクで 0〜1 回しか呼ばれていない。公開ノートで多く採られている graph-first（search_similar_code で候補を出し、get_code_neighbors で呼び出し元と定義をたどってから読む）にすれば、grep より少ない呼び出しで直す場所に着き、ファイル外しと時間切れが減って解決数が増える"
+changes: "prompts/system.md の Locate の前に、最初の 2〜3 回をグラフのツール（search_similar_code → get_code_neighbors → read_file）に使う節を足した"
+tags: [prompt, localization, graph, no-lora]
