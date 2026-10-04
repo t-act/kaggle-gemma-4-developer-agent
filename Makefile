@@ -18,7 +18,7 @@ BACKEND ?= docker
 PROFILE ?= public
 
 .PHONY: setup wheelhouse-harness wheelhouse data data-subset model setup-gpu image new bundle eval regrade \
-	controls evalset repeats validate dashboard test submit submissions sync-lb overlay colab-up colab-setup colab-eval colab-down colab-run colab-status kaggle-calibrate kaggle-calibrate-fetch kaggle-lora-probe kaggle-lora-probe-fetch
+	controls evalset repeats validate dashboard test submit submissions sync-lb overlay colab-up colab-setup colab-eval colab-down colab-run colab-status kaggle-calibrate kaggle-calibrate-fetch
 
 # Mac の開発環境。公式 wheel のうちハーネスの 3 つだけを vendor/ に置いてから uv sync する
 setup: wheelhouse-harness
@@ -115,14 +115,6 @@ kaggle-calibrate:
 
 kaggle-calibrate-fetch:
 	$(RUN) python scripts/calibrate_kaggle.py fetch --exp $(EXP)
-
-# LoRA の配線を Kaggle の 4xL4 で確かめる。学習中のアダプタと同じ形の乱したアダプタを使う。例: make kaggle-lora-probe
-# 学習済みのアダプタで確かめるときは ADAPTER_DATASET=<owner/slug> を付ける
-kaggle-lora-probe:
-	$(RUN) python scripts/lora_probe_kaggle.py push $(if $(ADAPTER_DATASET),--adapter-dataset $(ADAPTER_DATASET))
-
-kaggle-lora-probe-fetch:
-	$(RUN) python scripts/lora_probe_kaggle.py fetch
 
 colab-status:
 	@$(RUN) python scripts/colab.py status $(if $(ALL),--all)
