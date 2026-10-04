@@ -151,6 +151,11 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .counts a { color: var(--ink); }
 .counts .delta { font-size: 11px; margin-left: 4px; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.cause-charts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-md); margin-top: var(--s-md); }
+.cause-charts h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--body-strong); }
+.bar-box { height: 280px; }
+.run-select { font: 500 13px var(--font-mono); color: var(--body); background: var(--canvas); border: 1px solid var(--hairline); border-radius: var(--r-md); padding: 6px 10px; }
+@media (max-width: 720px) { .cause-charts { grid-template-columns: 1fr; } }
 .legend { margin: var(--s-sm) 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
 </style>
 </head>
@@ -181,12 +186,15 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
   <div class="table-wrap"><table class="counts" id="causeCounts"></table></div>
 </section>
 <section>
-  <details><summary>タスク別の失敗の原因</summary>
-  <div class="caption">trace を持ち帰った run の、タスクごとの終わり方と原因。未解決のうち「大きい修正」でないもの（手の届きそうな失敗）を上に、解決したタスクを下に薄く出す。○ の判定は trace からの機械的なもの。</div>
-  <div class="filters" id="runs" role="group" aria-label="run"></div>
-  <div class="table-wrap"><table class="cause" id="causes"></table></div>
+  <h2>タスク別の失敗の原因</h2>
+  <div class="caption">選んだ run のタスクを、終わり方と未解決の原因で数える。灰色は親の実験の最新の run。棒に乗せるとタスク名が出る。原因の判定は trace からの機械的なもので、1 タスクに複数つくことがある。</div>
+  <div class="filters"><label class="caption" for="runSelect">run</label><select id="runSelect" class="run-select"></select></div>
+  <div class="cause-charts">
+    <div><h3>終わり方</h3><div class="chart-box bar-box"><canvas id="endChart"></canvas></div></div>
+    <div><h3>未解決の原因</h3><div class="chart-box bar-box"><canvas id="causeChart"></canvas></div></div>
+  </div>
   <ul class="legend" id="legend"></ul>
-</details>
+  <details><summary>タスクごとの表</summary><div class="table-wrap"><table class="cause" id="causes"></table></div></details>
 </section>
 </main>
 <script id="payload" type="application/json">__PAYLOAD__</script>
@@ -396,23 +404,60 @@ render();
 
 const analysis = data.analysis || {causes: {}, runs: []};
 let currentRun = analysis.runs.length ? analysis.runs.length - 1 : null;
+const END_ORDER = ["解決", "パッチ提出", "時間切れ", "ツール上限", "文脈長超過", "空パッチ"];
+// 解決したタスクの終わり方は「解決」にまとめ、未解決の「パッチ提出」は誤ったパッチと読む
+const endOf = r => r.resolved ? "解決" : r.end;
+const endLabel = k => k === "パッチ提出" ? "誤ったパッチ" : k;
+const parentRunOf = run => { const p = byId[run.exp_id]?.parent; return p ? [...analysis.runs].reverse().find(x => x.exp_id === p) : null; };
+const causeCharts = {};
+function barChart(id, labels, groups, parentGroups, parentName) {
+  if (causeCharts[id]) causeCharts[id].destroy();
+  const canvas = document.getElementById(id);
+  if (typeof Chart === "undefined") return;
+  const text = css("--muted"), grid = css("--hairline");
+  const mk = (label, g, color) => ({ label, data: g.map(x => x.length), ids: g, backgroundColor: color, borderRadius: 4, borderSkipped: "start", barPercentage: 0.9, categoryPercentage: 0.75 });
+  const datasets = [mk("この run", groups, css("--run-1"))];
+  if (parentGroups) datasets.push(mk(`親 ${parentName}`, parentGroups, css("--muted-soft")));
+  const max = Math.max(1, ...datasets.flatMap(d => d.data));
+  causeCharts[id] = new Chart(canvas, {
+    type: "bar",
+    data: { labels, datasets },
+    options: {
+      indexAxis: "y", maintainAspectRatio: false, animation: false,
+      plugins: {
+        legend: { display: !!parentGroups, position: "bottom", labels: { color: text, boxWidth: 10, boxHeight: 10 } },
+        tooltip: { callbacks: {
+          label: i => `${i.dataset.label}: ${i.raw} 件`,
+          afterLabel: i => { const ids = i.dataset.ids[i.dataIndex]; return ids.length ? ids.slice(0, 12).join("\n") + (ids.length > 12 ? `\nほか ${ids.length - 12} 件` : "") : ""; } } },
+      },
+      scales: {
+        x: { min: 0, suggestedMax: max, grid: { color: grid }, ticks: { color: text, precision: 0 } },
+        y: { grid: { display: false }, ticks: { color: css("--body-strong") } },
+      },
+    },
+  });
+}
 function renderAnalysis() {
-  const runsBox = document.getElementById("runs");
+  const select = document.getElementById("runSelect");
   const table = document.getElementById("causes");
-  if (currentRun === null) { runsBox.innerHTML = '<span class="caption">trace のある run はまだない</span>'; table.innerHTML = ""; return; }
-  runsBox.innerHTML = analysis.runs.map((r, i) => `<button class="chip mono" aria-pressed="${i === currentRun}" data-i="${i}">${esc(r.exp_id)} ${esc(r.run_id)}</button>`).join("");
-  runsBox.querySelectorAll("button").forEach(b => b.onclick = () => { currentRun = +b.dataset.i; renderAnalysis(); });
+  if (currentRun === null) { select.replaceWith(Object.assign(document.createElement("span"), { className: "caption", textContent: "trace のある run はまだない" })); return; }
+  select.innerHTML = analysis.runs.map((r, i) => [r, i]).reverse().map(([r, i]) => `<option value="${i}"${i === currentRun ? " selected" : ""}>${esc(r.exp_id)}${byId[r.exp_id]?.title ? `（${esc(byId[r.exp_id].title)}）` : ""} ${esc(r.run_id)}</option>`).join("");
+  select.onchange = () => { currentRun = +select.value; renderAnalysis(); };
+  const run = analysis.runs[currentRun], parent = parentRunOf(run);
   const keys = Object.keys(analysis.causes);
-  const rows = analysis.runs[currentRun].rows;
+  const byEnd = rows => END_ORDER.map(k => rows.filter(r => endOf(r) === k).map(r => r.id));
+  const byCause = rows => keys.map(k => rows.filter(r => !r.resolved && r.causes?.[k]).map(r => r.id));
+  barChart("endChart", END_ORDER.map(endLabel), byEnd(run.rows), parent && byEnd(parent.rows), parent?.exp_id);
+  barChart("causeChart", keys.map(k => analysis.causes[k].name), byCause(run.rows), parent && byCause(parent.rows), parent?.exp_id);
+  const rows = run.rows;
   const failed = rows.filter(r => !r.resolved);
   const solved = rows.filter(r => r.resolved);
   // 「大きい修正」のタスクを後ろに寄せ、手の届きそうな失敗を上に並べる
   failed.sort((a, b) => (a.causes?.large_fix ? 1 : 0) - (b.causes?.large_fix ? 1 : 0) || a.id.localeCompare(b.id));
   const mark = (r, k) => r.causes ? (r.causes[k] ? "○" : "") : "·";
-  const line = (r, i) => `<tr class="${r.resolved ? "solved" : ""}"><td>${r.resolved ? "解決" : i + 1}</td><td class="l mono">${esc(r.id)}</td><td class="l">${esc(r.end)}</td><td class="num">${r.secs}</td>${keys.map(k => `<td>${mark(r, k)}</td>`).join("")}</tr>`;
+  const line = (r, i) => `<tr class="${r.resolved ? "solved" : ""}"><td>${r.resolved ? "解決" : i + 1}</td><td class="l mono">${esc(r.id)}</td><td class="l">${esc(endLabel(r.end))}</td><td class="num">${r.secs}</td>${keys.map(k => `<td>${mark(r, k)}</td>`).join("")}</tr>`;
   const head = `<thead><tr><th>#</th><th class="l">タスク</th><th class="l">終わり方</th><th>秒</th>${keys.map(k => `<th title="${esc(analysis.causes[k].desc)}">${esc(analysis.causes[k].name)}</th>`).join("")}</tr></thead>`;
-  const total = `<tfoot><tr><td></td><td class="l">未解決 ${failed.length} 件の計</td><td></td><td></td>${keys.map(k => `<td>${failed.filter(r => r.causes?.[k]).length}</td>`).join("")}</tr></tfoot>`;
-  table.innerHTML = head + `<tbody>${failed.map(line).join("")}${solved.map(r => line(r)).join("")}</tbody>` + total;
+  table.innerHTML = head + `<tbody>${failed.map(line).join("")}${solved.map(r => line(r)).join("")}</tbody>`;
   document.getElementById("legend").innerHTML = keys.map(k => `<li><b>${esc(analysis.causes[k].name)}</b>: ${esc(analysis.causes[k].desc)}</li>`).join("");
 }
 renderAnalysis();
