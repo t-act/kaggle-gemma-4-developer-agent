@@ -10,6 +10,8 @@
 - システムプロンプトと最初の依頼文は、採点側が実際に渡す形（評価の trace から取った型）に差し替える
 - execute_bash → run_command、str_replace_editor の view（ファイル）→ read_file、view（ディレクトリ）→ run_command の find、
   str_replace → edit_file、create → write_file、finish → submit_patch。think の中身は直前の応答の本文に足し、task_tracker は捨てる
+- ツールを呼ぶ応答の本文は思考（reasoning_content）として持たせる。採点時の Gemma は短い思考のあとにツールを呼び、本文は空のため。
+  本文のままだと、Gemma のテンプレートはそれをツールの結果の後ろに描き、結果を見てから書いたことになる
 - ツールの結果は採点側と同じ JSON（{"status": "ok", ...} / {"status": "error", ...}）に直し、長いものは切り詰める
 - 最終パッチに入らないルート直下の作業用スクリプトは /tmp に置いたことにする（/workspace に置くとパッチに混ざるため）
 """
@@ -32,9 +34,9 @@ CAT_N_HEAD = re.compile(r"^Here's the result of running `cat -n` on (\S+?):\n", 
 CAT_N_LINE = re.compile(r"^\s*(\d+)\t(.*)$")
 DIFF_FILE = re.compile(r"^\+\+\+ b/(\S+)", re.MULTILINE)
 PHASE_HEADING = re.compile(r"^#+[ \t]*Phase \d+[^\n]*\n?", re.MULTILINE | re.IGNORECASE)
-CMD_CHARS = 1500
-FILE_CHARS = 2500
-TEXT_CHARS = 1200
+CMD_CHARS = 900
+FILE_CHARS = 1600
+TEXT_CHARS = 800
 
 
 def clip(text, limit):
@@ -255,12 +257,13 @@ def convert(row, user_template, system_prompt, max_calls):
 def _assistant(text, calls):
     return {
         "role": "assistant",
-        "content": clip(text, TEXT_CHARS),
+        "content": "",
+        "reasoning_content": clip(text, TEXT_CHARS),
         "tool_calls": [
             {
                 "id": f"call_{i}",
                 "type": "function",
-                "function": {"name": n, "arguments": json.dumps(a, ensure_ascii=False)},
+                "function": {"name": n, "arguments": a},
             }
             for i, (n, a) in enumerate(calls)
         ],
@@ -280,13 +283,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--input", default="data/external/swe_rebench_oh/trajectories.parquet")
     parser.add_argument("--templates", default="data/external/swe_rebench_oh")
-    parser.add_argument("--output", default="data/external/swe_rebench_oh/sft_v1.jsonl")
+    parser.add_argument("--output", default="data/external/swe_rebench_oh/sft_v2.jsonl")
     parser.add_argument("--max-calls", type=int, default=35)
     parser.add_argument("--per-instance", type=int, default=3)
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
     tdir = Path(args.templates)
     user_template = (tdir / "user_template.txt").read_text()
+    # 評価の trace から取った型の末尾には、そのタスクのリポジトリの木（Workspace Layout）とグラフのツールの説明が入っている。
+    # 学習の記録には当てはまらないので落とす
+    user_template = user_template.split("## Code Intelligence Tools")[0].rstrip() + "\n"
     system_prompt = (tdir / "system_prompt.txt").read_text()
     tools = tool_declarations()
 

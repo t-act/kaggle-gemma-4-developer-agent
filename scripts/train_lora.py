@@ -36,8 +36,9 @@ def ensure_packages():
 
 
 def render(tokenizer, messages, tools, add_generation_prompt):
+    # 採点時は thinking が on。off で描くと、生成の合図に空の思考のチャネルが付き、応答の描き方と食い違う
     return tokenizer.apply_chat_template(
-        messages, tools=tools, tokenize=False, add_generation_prompt=add_generation_prompt
+        messages, tools=tools, tokenize=False, add_generation_prompt=add_generation_prompt, enable_thinking=True
     )
 
 
@@ -70,7 +71,7 @@ def encode(tokenizer, example, max_len):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--data", default="data/external/swe_rebench_oh/sft_v1.jsonl")
+    parser.add_argument("--data", default="data/external/swe_rebench_oh/sft_v2.jsonl")
     parser.add_argument("--base", default=BASE_HANDLE)
     parser.add_argument("--out", default="data/lora/sft_v1")
     parser.add_argument("--limit", type=int, help="使う記録の数（試しのとき）")
