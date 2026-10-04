@@ -390,8 +390,13 @@ function renderTree() {
 }
 
 // 所見は 1 段落で書かれているので、句点で区切って箇条書きにする。先頭の文は解決数と親との勝敗で、一覧の行と重なるため要約では省く
+// 括弧の中の「X を解き、Y を落とした」というタスク ID の列挙は、タスク別の表で見られるので所見からは省く
+const dropTaskLists = t => t.replace(/（([^）]*)）/g, (m, inner) => {
+  const kept = inner.split(/[、。]/).map(x => x.trim()).filter(x => x && !/を解き|を落とした/.test(x));
+  return kept.length ? `（${kept.join("、")}）` : "";
+});
 function findings(text, skipScore) {
-  const sents = (text || "").split("。").map(x => x.trim()).filter(Boolean);
+  const sents = dropTaskLists(text || "").split("。").map(x => x.trim()).filter(Boolean);
   const shown = skipScore && sents.length > 1 && /再採点|\d+\/\d+/.test(sents[0]) ? sents.slice(1) : sents;
   return shown.length ? `<ul class="findings">${shown.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
 }
