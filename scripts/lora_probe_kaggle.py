@@ -20,7 +20,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from src.paths import PROJECT_ROOT
+from src.paths import DATA_DATASET, PROJECT_ROOT
 from src.stack import KAGGLE_MODEL_HANDLE, SCORER_GPU_MEMORY_UTILIZATION
 
 KERNEL_SLUG = "g4da-lora-probe"
@@ -110,7 +110,8 @@ def push(args):
     (BUILD_DIR / "lora_probe.py").write_text(
         SCRIPT.format(bundle=data, flags=flags, use_adapter="1" if args.adapter_dataset else "0")
     )
-    datasets = [WHEELHOUSE_DATASET] + ([args.adapter_dataset] if args.adapter_dataset else [])
+    # calibrate と同じく、競技データの写しを付けて 4xL4 を選べるようにする。中身は使わない
+    datasets = [DATA_DATASET, WHEELHOUSE_DATASET] + ([args.adapter_dataset] if args.adapter_dataset else [])
     meta = {
         "id": f"{user}/{KERNEL_SLUG}",
         "title": KERNEL_SLUG,
@@ -122,8 +123,7 @@ def push(args):
         "enable_internet": True,
         "dataset_sources": datasets,
         "model_sources": [KAGGLE_MODEL_HANDLE],
-        # 競技データを付けないと 4xL4 を選べない（D743715）。中身は使わない
-        "competition_sources": ["gemma-4-developer-agent"],
+        "competition_sources": [],
         "kernel_sources": [],
     }
     (BUILD_DIR / "kernel-metadata.json").write_text(json.dumps(meta, indent=2) + "\n")
