@@ -151,11 +151,11 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .counts a { color: var(--ink); }
 .counts .delta { font-size: 11px; margin-left: 4px; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
-.small-multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-sm); margin-top: var(--s-md); }
+.small-multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: var(--s-sm); margin-top: var(--s-md); }
 .sm { background: var(--surface-soft); border-radius: var(--r-lg); padding: var(--s-sm) var(--s-sm) 4px; }
 .sm h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--body-strong); display: flex; justify-content: space-between; gap: 8px; }
 .sm h3 span { font-weight: 400; color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
-.sm-box { position: relative; height: 120px; }
+.sm-box { position: relative; height: 200px; }
 .sm-group { grid-column: 1 / -1; font-size: 13px; color: var(--muted); margin-top: 4px; }
 .cause-charts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-md); margin-top: var(--s-md); }
 .cause-charts h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--body-strong); }
@@ -189,7 +189,7 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 </section>
 <section>
   <h2>失敗の傾向の推移</h2>
-  <div class="caption">trace のある run について、終わり方と未解決の原因の件数を実験の順に並べる。横軸は解決率の推移と同じ通し番号。点を押すと、下の「タスク別の失敗の原因」がその run に切り替わる。破線は全 run の平均。</div>
+  <div class="caption">trace のある run について、終わり方と未解決の原因の件数を実験の順に並べる。横軸は解決率の推移と同じ通し番号。点を押すと、下の「タスク別の失敗の原因」がその run に切り替わる。破線は全 run の平均。縦軸は項目ごとに違う。</div>
   <div class="small-multiples" id="overview"></div>
   <details><summary>表で見る</summary><div class="table-wrap"><table class="counts" id="causeCounts"></table></div></details>
 </section>
@@ -541,7 +541,6 @@ function renderOverview() {
     });
   });
   box.innerHTML = html;
-  const yMax = Math.max(...specs.flatMap(s => s.vals));
   specs.forEach(({ id, vals }) => {
     const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
     const sel = pts.map(p => p.runIndex === currentRun);
@@ -551,7 +550,7 @@ function renderOverview() {
         { type: "line", isRate: true, data: pts.map((p, i) => ({ x: p.x, y: vals[i], p })), borderColor: ink, borderWidth: 1, order: 1,
           pointStyle: pts.map(p => p.exp.origin === "claude" ? "triangle" : "circle"),
           pointBackgroundColor: pts.map(p => series[p.exp.origin] ?? ink), pointBorderColor: sel.map(s => s ? ink : "transparent"), pointBorderWidth: sel.map(s => s ? 2 : 0),
-          pointRadius: sel.map(s => s ? 6 : 3.5), pointHoverRadius: 6, pointHitRadius: 10 },
+          pointRadius: sel.map(s => s ? 7 : 4.5), pointHoverRadius: 6, pointHitRadius: 10 },
       ] },
       options: {
         maintainAspectRatio: false, animation: false,
@@ -561,9 +560,9 @@ function renderOverview() {
         scales: {
           x: { type: "linear", min: 0.5, max: n + 0.5, grid: { display: false },
             afterBuildTicks: ax => { ax.ticks = Array.from({ length: n }, (_, i) => i + 1).filter(v => v === 1 || v % 5 === 0).map(v => ({ value: v })); },
-            ticks: { color: text, maxRotation: 0, autoSkip: false, font: { size: 9 } } },
-          // 全パネルで縦軸をそろえ、件数の大小をパネルをまたいで比べられるようにする
-          y: { min: 0, max: Math.ceil((yMax + 1) / 5) * 5, grid: { color: grid }, ticks: { color: text, font: { size: 9 }, maxTicksLimit: 4 } },
+            ticks: { color: text, maxRotation: 0, autoSkip: false, font: { size: 10 } } },
+          // 縦軸は項目ごとに取る。そろえると件数の少ない項目（長い停止など）の変化が底に張り付いて読めないため
+          y: { min: 0, suggestedMax: Math.max(2, ...vals) + 1, grid: { color: grid }, ticks: { color: text, font: { size: 10 }, maxTicksLimit: 5, precision: 0 } },
         },
         onClick: (_ev, els, c) => { const el = els.find(a => c.data.datasets[a.datasetIndex].isRate); if (!el) return;
           const p = c.data.datasets[el.datasetIndex].data[el.index].p;
