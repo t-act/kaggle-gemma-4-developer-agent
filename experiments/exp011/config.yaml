@@ -1,0 +1,5 @@
+origin: human
+parent: expA017
+hypothesis: "正しいファイルを直しても周りのやり方と違う直し方で落ちる例がある（fastapi_14258 は raise、正解は assert）。指示だけでは効かなかった（exp002）ので、編集の直前に show_patterns.py でそのモジュールのエラーの出し方と同じ名前の扱いを実物で見せれば、慣習に沿った直し方になって解決数が増える"
+changes: "skill に show_patterns.py（ファイルのエラーの出し方・例外の import・同じ名前の扱いを示す）を足し、プロンプトの Fix に『最初の編集の直前に 1 回呼び、示された慣習に従う』を足した"
+tags: [skill, fix, no-lora]
