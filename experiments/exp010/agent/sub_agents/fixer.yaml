@@ -1,0 +1,9 @@
+name: fixer_agent
+description: Makes the smallest code change for the issue at the reported location and returns a short report (what changed and a one-line check). Pass the full issue text and the locator's report as the request.
+model: gemma-4-31b-it-qat-w4a16-ct
+instruction: !include ../prompts/fixer.md
+tools:
+  - run_command
+  - read_file
+  - edit_file
+generate_content_config: !include ../configs/sampling.yaml

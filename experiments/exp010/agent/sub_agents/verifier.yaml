@@ -1,0 +1,10 @@
+name: verifier_agent
+description: Checks whether the change fixes the issue and passes related tests, without editing. Pass the issue text and the fixer's report as the request. Returns PASS or FAIL with evidence.
+model: gemma-4-31b-it-qat-w4a16-ct
+instruction: !include ../prompts/verifier.md
+tools:
+  - run_command
+  - read_file
+skills:
+  - skills/swe-tools
+generate_content_config: !include ../configs/sampling.yaml

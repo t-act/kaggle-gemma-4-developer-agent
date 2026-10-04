@@ -1,0 +1,16 @@
+name: swe_conductor_agent
+model: gemma-4-31b-it-qat-w4a16-ct
+instruction: !include prompts/system.md
+tools:
+  - get_status
+  - submit_patch
+  - agent_tool:
+      config_path: sub_agents/locator.yaml
+      skip_summarization: false
+  - agent_tool:
+      config_path: sub_agents/fixer.yaml
+      skip_summarization: false
+  - agent_tool:
+      config_path: sub_agents/verifier.yaml
+      skip_summarization: false
+generate_content_config: !include configs/sampling.yaml
