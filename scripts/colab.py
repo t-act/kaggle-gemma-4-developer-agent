@@ -339,9 +339,12 @@ def script(args):
         up(args)
         write_status(phase="token", progress="Kaggle のトークンを待っている")
         setup(args)
+        for rel in args.upload:
+            remote_shell(f"mkdir -p {shlex.quote(str(Path(REMOTE_REPO, rel).parent))}", args.session)
+            colab("upload", "-s", args.session, str(PROJECT_ROOT / rel), f"{REMOTE_REPO}/{rel}")
         write_status(phase="script", progress=args.script)
         start_background(
-            f"cd {REMOTE_REPO} && uv run --no-sync python {shlex.quote(args.script)}",
+            f"cd {REMOTE_REPO} && uv run --no-sync python {shlex.quote(args.script)} {args.args}",
             "/content/script.log",
             args.session,
         )
@@ -503,6 +506,13 @@ def main():
     p.add_argument("--gpu", choices=GPU_PREFERENCE)
     p.add_argument("--script", required=True, help="リポジトリの根からのパス。例: scripts/lora_probe.py")
     p.add_argument("--fetch", nargs="*", default=[], help="持ち帰るファイル（リポジトリの根からのパス）")
+    p.add_argument(
+        "--upload",
+        nargs="*",
+        default=[],
+        help="VM に送るファイル（リポジトリの根からのパス。gitignore の学習データなど）",
+    )
+    p.add_argument("--args", default="", help="スクリプトに渡す引数（1 つの文字列）")
     p.add_argument("--evalset", default="smoke3_v1", help="セットアップで揃える競技データ")
     p.add_argument("--timeout-minutes", type=int, default=60)
     p = sub.add_parser("status")
