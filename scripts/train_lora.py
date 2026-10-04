@@ -69,6 +69,26 @@ def encode(tokenizer, example, max_len):
     return {"input_ids": ids, "labels": labels}, None
 
 
+def select_diverse(data, n):
+    """タスクの多様さを優先して n 件を選ぶ。各タスクの 1 件目を先に取り、足りなければ 2 件目、3 件目と回す。"""
+    by_task = {}
+    for d in data:
+        by_task.setdefault(d["instance_id"], []).append(d)
+    tasks = list(by_task)
+    random.shuffle(tasks)
+    picked, rank = [], 0
+    while len(picked) < n:
+        added = False
+        for t in tasks:
+            if rank < len(by_task[t]) and len(picked) < n:
+                picked.append(by_task[t][rank])
+                added = True
+        if not added:
+            break
+        rank += 1
+    return picked
+
+
 LOSS_CHUNK = 2048
 
 
@@ -120,6 +140,12 @@ def main():
     parser.add_argument("--max-steps", type=int, help="最適化の回数の上限（試しのとき）")
     parser.add_argument("--save-every", type=int, default=50)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument(
+        "--select", type=int, help="使う記録の数。各タスク 1 件ずつ選び、足りない分を 2 件目以降で埋める"
+    )
+    parser.add_argument(
+        "--save-at", type=int, nargs="*", default=[], help="途中のアダプタを step_<n>/ に残す最適化の回数"
+    )
     parser.add_argument("--bf16", action="store_true", help="4bit に詰めず bf16 で読む（速いがメモリを多く使う）")
     args = parser.parse_args()
 
@@ -144,16 +170,29 @@ def main():
     random.shuffle(rows)
     if args.limit:
         rows = rows[: args.limit]
+    if args.select:
+        # 応答の区切りを取る encode は会話 1 件で数十回描き直して重いので、全体の長さだけで先に絞ってから選ぶ
+        fits = [
+            r
+            for r in rows
+            if len(
+                tokenizer(render(tokenizer, r["messages"], r["tools"], False), add_special_tokens=False)["input_ids"]
+            )
+            <= args.max_len
+        ]
+        rows = select_diverse(fits, args.select)
     data, skipped = [], {}
     for r in rows:
         enc, why = encode(tokenizer, r, args.max_len)
         if enc is None:
             skipped[why] = skipped.get(why, 0) + 1
             continue
+        enc["instance_id"] = r["instance_id"]
         data.append(enc)
     lens = sorted(len(d["input_ids"]) for d in data)
     log["data"] = {
         "examples": len(data),
+        "tasks": len({d["instance_id"] for d in data}),
         "skipped": skipped,
         "tokens_total": sum(lens),
         "tokens_p50": lens[len(lens) // 2] if lens else 0,
@@ -236,6 +275,9 @@ def main():
         step_started, tokens, loss_sum = time.perf_counter(), 0, 0.0
         if (step + 1) % args.save_every == 0:
             model.save_pretrained(out)
+        if (step + 1) in args.save_at:
+            # 件数を増やすと効くかを 1 回の学習で比べるため、途中のアダプタを別に残す
+            model.save_pretrained(out / f"step_{step + 1}")
         (out / "train_log.json").write_text(json.dumps(log, indent=2))
 
     model.save_pretrained(out)

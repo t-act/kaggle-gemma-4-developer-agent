@@ -366,6 +366,37 @@ def upload_large(local, remote, session):
     print(f"{local.name} を {len(parts)} 個に分けて送った", flush=True)
 
 
+def download_large(remote, local, session):
+    """VM のファイルを持ち帰る。大きいもの（LoRA のアダプタは 1 個 250MB ほど）は VM で gzip して 8MB ずつに分け、手元で組み立てる。
+    見つからないファイルは飛ばす（失敗した学習でも、残ったものは持ち帰るため）。"""
+    local.parent.mkdir(parents=True, exist_ok=True)
+    q = shlex.quote(remote)
+    out = remote_python(
+        f"import os\nprint('SIZE', os.path.getsize({remote!r}) if os.path.exists({remote!r}) else -1)\n", session
+    )
+    size = int(out.split("SIZE", 1)[1].split()[0]) if "SIZE" in out else -1
+    if size < 0:
+        print(f"{remote} がない", flush=True)
+        return
+    if size <= UPLOAD_PART_BYTES:
+        colab("download", "-s", session, remote, str(local))
+        return
+    remote_shell(f"gzip -c {q} | split -b {UPLOAD_PART_BYTES} -d -a 4 - {q}.gz.part", session)
+    listing = remote_shell(f"ls {q}.gz.part*", session)
+    parts = sorted(line.strip() for line in listing.splitlines() if ".gz.part" in line)
+    with tempfile.TemporaryDirectory() as td:
+        blob = Path(td) / "blob.gz"
+        with blob.open("wb") as dst:
+            for i, part in enumerate(parts):
+                piece = Path(td) / f"p{i}"
+                colab("download", "-s", session, part, str(piece))
+                dst.write(piece.read_bytes())
+        with gzip.open(blob, "rb") as src, local.open("wb") as dst:
+            shutil.copyfileobj(src, dst)
+    remote_shell(f"rm -f {q}.gz.part*", session)
+    print(f"{local.name} を {len(parts)} 個に分けて持ち帰った", flush=True)
+
+
 def script(args):
     """確保 → セットアップ → VM で scripts/ のスクリプトを 1 本走らせる → 出力を持ち帰る → 必ず停止。評価以外の確認（LoRA の配線など）に使う。"""
     STATUS_PATH.unlink(missing_ok=True)
@@ -384,9 +415,7 @@ def script(args):
         )
         code = wait_log("/content/script.log", args.session, timeout_minutes=args.timeout_minutes)
         for rel in args.fetch:
-            local = PROJECT_ROOT / rel
-            local.parent.mkdir(parents=True, exist_ok=True)
-            colab("download", "-s", args.session, f"{REMOTE_REPO}/{rel}", str(local), check=False)
+            download_large(f"{REMOTE_REPO}/{rel}", PROJECT_ROOT / rel, args.session)
         print(f"終了コード {code}", flush=True)
     finally:
         down(args)
