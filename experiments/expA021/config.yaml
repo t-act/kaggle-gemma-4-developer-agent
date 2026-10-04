@@ -1,0 +1,5 @@
+origin: claude
+parent: expA017
+hypothesis: "thinking_budget を 4096→1024 にした expA002 は +1、0 にした expA008 は -3 だった。中間の 512 にすれば、各ツールの前の思考が短くなって時間切れが減り、修正の質は保たれて解決数が増える"
+changes: "configs/sampling.yaml の thinking_budget を 1024 から 512 にした"
+tags: [sampling, time, no-lora]

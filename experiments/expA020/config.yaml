@@ -1,0 +1,5 @@
+origin: claude
+parent: expA017
+hypothesis: "時間の大半はツールを 1 回呼ぶたびの思考に使われ、これまで 1 回の応答で複数のツールを呼んだ例はない。互いに依存しない読み込みや検索を 1 回の応答にまとめさせれば、思考の回数が減って時間切れが減り、解決数が増える"
+changes: "prompts/system.md の Time plan に、互いに依存しない読み込みや検索を 1 回の応答で複数まとめて呼ぶ指示を 1 つ足した"
+tags: [prompt, time, no-lora]
