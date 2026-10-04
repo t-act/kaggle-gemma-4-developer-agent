@@ -259,22 +259,17 @@ function renderTrend() {
   const text = css("--muted"), grid = css("--hairline");
   const series = { human: css("--series-human"), claude: css("--series-claude") };
   const pts = o => done.filter(e => e.origin === o).map(e => ({ x: order.get(e.exp_id), y: e.schemes[current].rate * 100, exp: e }));
-  let best = null;
-  const bestLine = done.map(e => { best = Math.max(best ?? 0, e.schemes[current].rate); return { x: order.get(e.exp_id), y: best * 100 }; });
-  // 起案者ごとに、解決率を細い線、95% 区間を半透明の帯で描く。帯は下端の線から上端の線までを塗る
-  const datasets = [];
-  for (const o of ["human", "claude"]) {
-    const list = done.filter(e => e.origin === o);
-    if (!list.length) continue;
-    const at = (e, v) => ({ x: order.get(e.exp_id), y: v * 100, exp: e });
-    const lo = datasets.length;
-    datasets.push({ type: "line", label: `${o} 下端`, data: list.map(e => at(e, e.schemes[current].ci[0])), borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: false, order: 3 });
-    datasets.push({ type: "line", label: `${o} 上端`, data: list.map(e => at(e, e.schemes[current].ci[1])), borderWidth: 0, pointRadius: 0, pointHitRadius: 0,
-      fill: { target: lo }, backgroundColor: series[o] + "59", order: 3 });
-    datasets.push({ type: "line", label: o, data: list.map(e => at(e, e.schemes[current].rate)), borderColor: css("--ink"), borderWidth: 1,
-      pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 14, pointBackgroundColor: css("--ink"), fill: false, order: 1, isRate: true });
-  }
-  datasets.push({ type: "line", label: "ベスト推移", data: bestLine, stepped: true, borderColor: css("--primary"), borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, pointHitRadius: 0, fill: false, order: 2 });
+  // 全実験を 1 本の線にし、95% 区間を半透明の帯で描く。起案者はマーカーの形と色で見分ける（丸は人間、三角は Claude Code）
+  const at = (e, v) => ({ x: order.get(e.exp_id), y: v * 100, exp: e });
+  const band = css("--muted-soft") + "55";
+  const datasets = [
+    { type: "line", label: "下端", data: done.map(e => at(e, e.schemes[current].ci[0])), borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: false, order: 3 },
+    { type: "line", label: "上端", data: done.map(e => at(e, e.schemes[current].ci[1])), borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: { target: 0 }, backgroundColor: band, order: 3 },
+    { type: "line", label: "解決率", data: done.map(e => at(e, e.schemes[current].rate)), borderColor: css("--ink"), borderWidth: 1, fill: false, order: 1, isRate: true,
+      pointStyle: done.map(e => e.origin === "claude" ? "triangle" : "circle"),
+      pointBackgroundColor: done.map(e => series[e.origin] ?? css("--ink")), pointBorderWidth: 0,
+      pointRadius: done.map(e => e.origin === "claude" ? 6 : 5), pointHoverRadius: 8, pointHitRadius: 14 },
+  ];
   chart = new Chart(canvas, {
     data: { datasets },
     options: {
