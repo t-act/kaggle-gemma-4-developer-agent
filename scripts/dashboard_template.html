@@ -157,6 +157,13 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .sm h3 span { font-weight: 400; color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
 .sm-box { position: relative; height: 200px; }
 .sm-group { grid-column: 1 / -1; font-size: 13px; color: var(--muted); margin-top: 4px; }
+.fold { border: 0; background: transparent; margin: 0; }
+.fold > summary { padding: 0; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary h2 { display: inline; }
+.fold > summary::after { content: "▸"; color: var(--muted); margin-left: 8px; font-size: 14px; display: inline-block; transition: transform .15s; }
+.fold[open] > summary::after { transform: rotate(90deg); }
+.fold > .tree { margin-top: var(--s-sm); }
 .cause-charts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-md); margin-top: var(--s-md); }
 .cause-charts h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--body-strong); }
 .bar-box { height: 280px; }
@@ -184,12 +191,12 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
   <details><summary>タスク別の解決</summary><div class="table-wrap"><table class="matrix" id="matrix"></table></div></details>
 </section>
 <section>
-  <h2>派生</h2>
+  <details class="fold"><summary><h2>派生</h2></summary>
   <ul class="tree" id="tree"></ul>
+  </details>
 </section>
 <section>
   <h2>失敗の傾向の推移</h2>
-  <div class="caption">破線は平均。点を押すと下の詳細に切り替わる。</div>
   <div class="small-multiples" id="overview"></div>
   <details><summary>表で見る</summary><div class="table-wrap"><table class="counts" id="causeCounts"></table></div></details>
 </section>
