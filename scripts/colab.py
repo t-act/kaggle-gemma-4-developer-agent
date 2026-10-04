@@ -70,6 +70,7 @@ def minutes(seconds):
 
 # colab コマンド 1 回の制限時間と再試行の回数。WebSocket が切れたまま戻らず、評価の後の回収で止まったことがあるため
 CALL_TIMEOUT_SECONDS = 600
+POLL_FAILURE_LIMIT = 5
 CALL_RETRIES = 3
 
 
@@ -115,8 +116,22 @@ def wait_log(log, session, timeout_minutes, progress=None):
     """log の末尾に DONE が出るまで待つ。progress を渡すと、待つ間に定期的に呼んで進捗を書く。"""
     started = time.monotonic()
     tail = f"import re\nt = open({log!r}, errors='replace').read().replace('\\r', '\\n')\nm = re.search(r'^DONE (\\d+)$', t, re.M)\nprint('STATUS', m.group(1) if m else 'RUNNING')\nprint('\\n'.join(t.splitlines()[-8:]))\n"
+    failures = 0
     while True:
-        out = remote_python(tail, session, timeout=POLL_CALL_TIMEOUT_SECONDS)
+        try:
+            out = remote_python(tail, session, timeout=POLL_CALL_TIMEOUT_SECONDS)
+            failures = 0
+        except subprocess.CalledProcessError as e:
+            # 見に行くだけの呼び出しは一時的に失敗することがある。VM の処理は切り離して走っているので、続けて失敗したときだけ諦める
+            failures += 1
+            print(
+                f"進捗の確認に失敗した（{failures}/{POLL_FAILURE_LIMIT}）: {(e.stderr or '').strip()[-200:]}",
+                flush=True,
+            )
+            if failures >= POLL_FAILURE_LIMIT:
+                raise
+            time.sleep(POLL_SECONDS)
+            continue
         status = out.split("STATUS ", 1)[1].split()[0] if "STATUS " in out else "RUNNING"
         if status != "RUNNING":
             print(out)
