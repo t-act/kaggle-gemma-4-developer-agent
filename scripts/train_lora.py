@@ -120,6 +120,7 @@ def main():
     parser.add_argument("--max-steps", type=int, help="最適化の回数の上限（試しのとき）")
     parser.add_argument("--save-every", type=int, default=50)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--bf16", action="store_true", help="4bit に詰めず bf16 で読む（速いがメモリを多く使う）")
     args = parser.parse_args()
 
     ensure_packages()
@@ -166,7 +167,9 @@ def main():
     started = time.perf_counter()
     model = AutoModelForImageTextToText.from_pretrained(
         model_dir,
-        quantization_config=BitsAndBytesConfig(
+        quantization_config=None
+        if args.bf16
+        else BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
             bnb_4bit_compute_dtype=torch.bfloat16,
@@ -176,7 +179,11 @@ def main():
         device_map={"": 0},
         attn_implementation="sdpa",
     )
-    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+    if args.bf16:
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        model.enable_input_require_grads()
+    else:
+        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
     model = get_peft_model(
         model,
         LoraConfig(r=args.rank, lora_alpha=args.alpha, lora_dropout=0.0, target_modules=TARGET, task_type="CAUSAL_LM"),
