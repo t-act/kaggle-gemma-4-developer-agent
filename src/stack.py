@@ -37,7 +37,17 @@ SCORER_STARTUP_MINUTES = 6.0
 SANDBOX_IMAGE = "swebench-sandbox:public"
 # 公開 wheel に欠けていたテスト依存を足した画像。手元の採点で gold パッチが通るタスクを増やすためで、採点側の環境ではない
 OVERLAY_IMAGE = "swebench-sandbox:overlay"
-SANDBOX_PROFILES = {"public": SANDBOX_IMAGE, "overlay": OVERLAY_IMAGE}
+# 学習用のタスクの健全さを測るための画像。fastapi のテストが読み込む依存を足す（評価セットの採点には使わない）
+OVERLAY_FASTAPI_IMAGE = "swebench-sandbox:overlay-fastapi"
+# overlay-fastapi に、採点の仕組みが入れる依存をあらかじめ入れて starlette だけ 0.47.3 に固定したもの。
+# 採点の仕組みは wheels の最新版（starlette 1.6.0）を毎回入れ直すが、古い fastapi のスナップショットは starlette < 0.51 を要るため
+OVERLAY_FASTAPI_S047_IMAGE = "swebench-sandbox:overlay-fastapi-s047"
+SANDBOX_PROFILES = {
+    "public": SANDBOX_IMAGE,
+    "overlay": OVERLAY_IMAGE,
+    "overlay-fastapi": OVERLAY_FASTAPI_IMAGE,
+    "overlay-fastapi-s047": OVERLAY_FASTAPI_S047_IMAGE,
+}
 
 PACKAGES = ["swegemma", "adk-submission", "adk-eval-core", "google-adk", "google-genai", "transformers", "torch"]
 

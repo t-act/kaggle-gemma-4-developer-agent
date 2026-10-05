@@ -1,0 +1,9 @@
+# fastapi の公開タスクで、overlay 画像に足しても gold パッチのテストが集める段階で落ちる原因になっていた依存（フォーラム 743973・745775・745249）。
+# rich のタスクには使わない（inline-snapshot が pytest のプラグインとして rich を先に読み込み、空パッチでも通るため）。
+# 学習用のタスクの健全さを測るための画像（swebench-sandbox:overlay-fastapi）で、評価セットの採点（overlay）は変えない。
+inline-snapshot==0.36.0
+asttokens==3.0.2
+executing==2.2.1
+ujson==6.0.0
+orjson==3.12.0
+python-multipart==0.0.32
