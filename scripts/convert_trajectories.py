@@ -277,6 +277,36 @@ def _tools(calls, results, base):
     ]
 
 
+EDIT_TOOLS = ("edit_file", "write_file")
+
+
+def trim_verification(messages):
+    """最後のソースの編集（/tmp 以外への edit_file・write_file）のあとの確認の段を切り落とし、すぐ提出につなぐ（B'）。
+
+    exp013 では、お手本が直したあとにテストを何度も走らせる段取りを覚え、4.5 分・40 回の予算を使い切った。
+    探す・直すの動きは残し、締め（submit_patch とその結果、最後の発言）はそのまま付け直す。
+    """
+    last = None
+    for i, m in enumerate(messages):
+        for tc in m.get("tool_calls") or []:
+            name, a = tc["function"]["name"], tc["function"]["arguments"]
+            if name in EDIT_TOOLS and not str(a.get("filepath", "")).startswith("/tmp"):
+                last = i
+    if last is None:
+        return None
+    end = last + 1
+    while end < len(messages) and messages[end]["role"] == "tool":
+        end += 1
+    tail = messages[-3:]  # 提出の呼び出し、その結果、最後の発言
+    if end >= len(messages) - 3:
+        return messages
+    return messages[:end] + tail
+
+
+def count_calls(messages):
+    return sum(len(m.get("tool_calls") or []) for m in messages if m["role"] == "assistant")
+
+
 def main():
     import pyarrow.parquet as pq
 
@@ -287,6 +317,7 @@ def main():
     parser.add_argument("--max-calls", type=int, default=35)
     parser.add_argument("--per-instance", type=int, default=3)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--trim-verification", action="store_true", help="最後の編集のあとの確認の段を切り落とす（B'）")
     args = parser.parse_args()
     tdir = Path(args.templates)
     user_template = (tdir / "user_template.txt").read_text()
@@ -308,11 +339,21 @@ def main():
             if row["repo"].lower().startswith(EVAL_REPOS):
                 reasons["eval_repo"] += 1
                 continue
-            got, why = convert(row, user_template, system_prompt, args.max_calls)
+            # 切り落とす場合は、元の記録の回数では絞らず、切り落とした後の回数で絞る
+            got, why = convert(row, user_template, system_prompt, 80 if args.trim_verification else args.max_calls)
             if got is None:
                 reasons[why] += 1
                 continue
             messages, calls = got
+            if args.trim_verification:
+                messages = trim_verification(messages)
+                if messages is None:
+                    reasons["no_source_edit"] += 1
+                    continue
+                calls = count_calls(messages)
+                if calls > args.max_calls:
+                    reasons["too_many_calls_after_trim"] += 1
+                    continue
             by_instance[row["instance_id"]].append((calls, row["repo"], messages))
             reasons["ok"] += 1
 
