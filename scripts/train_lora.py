@@ -59,6 +59,10 @@ def encode(tokenizer, example, max_len):
             continue
         prefix = render(tokenizer, messages[:k], tools, True)
         upto = render(tokenizer, messages[: k + 1], tools, False)
+        if not upto.startswith(prefix):
+            # ツールの結果の直後の締めの発言は、テンプレートが同じ model の番の続きとして描き、生成の合図の見出しを付けない。
+            # その場合は見出しなしの描画を区切りに使う
+            prefix = render(tokenizer, messages[:k], tools, False)
         if not (full.startswith(upto) and upto.startswith(prefix)):
             return None, "template_not_prefix"
         a = len(tokenizer(prefix, add_special_tokens=False)["input_ids"])
