@@ -10,6 +10,7 @@ trace は採点時と同じプロンプト（system と依頼文）とツール�
 import argparse
 import json
 import random
+import re
 from collections import defaultdict
 
 from src.paths import EXPERIMENTS_DIR, PROJECT_ROOT, RUNS_DIR
@@ -87,6 +88,9 @@ def convert(trace):
     user = next((s["message"] for s in steps if s.get("source") == "user"), None)
     if not (system and user):
         return None
+    # 依頼文の Workspace Layout（約 2,500 tokens）は落とす。150 行で切れてソースのディレクトリが載らない（フォーラム 745220）うえ、
+    # 学習の長さの上限（1.6 万 tokens）を圧迫する。B' の依頼文にもない
+    user = re.sub(r"\n## Workspace Layout\n.*?(?=\n## |\Z)", "", user, flags=re.DOTALL)
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     for s in steps:
         if s.get("source") != "agent":
