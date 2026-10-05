@@ -303,6 +303,15 @@ def trim_verification(messages):
     return messages[:end] + tail
 
 
+def count_pytest(messages):
+    return sum(
+        1
+        for m in messages
+        for tc in (m.get("tool_calls") or [])
+        if tc["function"]["name"] == "run_command" and "pytest" in json.dumps(tc["function"]["arguments"])
+    )
+
+
 def count_calls(messages):
     return sum(len(m.get("tool_calls") or []) for m in messages if m["role"] == "assistant")
 
@@ -318,6 +327,9 @@ def main():
     parser.add_argument("--per-instance", type=int, default=3)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--trim-verification", action="store_true", help="最後の編集のあとの確認の段を切り落とす（B'）")
+    parser.add_argument(
+        "--max-pytest", type=int, help="pytest を走らせる呼び出しの回数の上限（B' でテストを何度も走らせる癖を除く）"
+    )
     args = parser.parse_args()
     tdir = Path(args.templates)
     user_template = (tdir / "user_template.txt").read_text()
@@ -354,6 +366,9 @@ def main():
                 if calls > args.max_calls:
                     reasons["too_many_calls_after_trim"] += 1
                     continue
+            if args.max_pytest is not None and count_pytest(messages) > args.max_pytest:
+                reasons["too_many_pytest"] += 1
+                continue
             by_instance[row["instance_id"]].append((calls, row["repo"], messages))
             reasons["ok"] += 1
 
