@@ -1,0 +1,153 @@
+{
+  "exp_id": "exp013",
+  "origin": "human",
+  "parent": "expA017",
+  "created_at": "2026-10-05T00:27:59+00:00",
+  "hypothesis": "プロンプト・予算・道具・構成の調整は出尽くし、残る失敗は場所の外しと直し方の誤りで、指示を足しても減らなかった。SWE-rebench の解決済みの記録（Qwen3-Coder-480B、評価の 4 リポジトリを除く）でエージェントの応答を LoRA で学習すれば、モデル自体の探索と修正の振る舞いが良くなり解決数が増える",
+  "changes": "agent/adapters/sft_v2_500/ に LoRA のアダプタ（r=16、言語モデルの q/k/v/o/gate/up/down、bf16 で学習）を置き、agent.yaml に adapter: sft_v2_500 を足した。学習は scripts/train_lora.py で、data/external/swe_rebench_oh/sft_v2.jsonl のうち 1.6 万 tokens 以内の記録からタスクの多様さを優先して選んだ 500 件（374 タスク）を 1 周（63 回の更新、損失 0.83→0.32）。プロンプトや予算は expA017 のまま。アダプタは gitignore で、評価のとき colab.py が VM へ送る",
+  "tags": [
+    "lora",
+    "sft",
+    "swe-rebench"
+  ],
+  "agent": {
+    "bundle_sha256": "fd59f024ccf717e874a80e75725299bb39aa970e9bb248fcd1b8707cda68f9b3",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [
+      {
+        "name": "sft_v2_500",
+        "r": 16,
+        "target_modules": [
+          "down_proj",
+          "gate_proj",
+          "k_proj",
+          "o_proj",
+          "q_proj",
+          "up_proj",
+          "v_proj"
+        ],
+        "bytes": 489840816,
+        "sha256": "f278d726674174318bcafd6f880acc1d618f4af0c3b9fc5cfa88da9e218a46a1"
+      }
+    ],
+    "n_agents": 1,
+    "files": [
+      "adapters/sft_v2_500/adapter_config.json",
+      "adapters/sft_v2_500/adapter_model.safetensors",
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md",
+      "skills/swe-tools/SKILL.md",
+      "skills/swe-tools/scripts/_common.py",
+      "skills/swe-tools/scripts/find_code.py",
+      "skills/swe-tools/scripts/related_tests.py",
+      "skills/swe-tools/scripts/run_repro.py"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-05T00:27:59+00:00",
+      "finished_at": "2026-10-05T01:11:48+00:00",
+      "wall_time_sec": 2628.9,
+      "git_hash": "8bbc15f",
+      "bundle_sha256": "fd59f024ccf717e874a80e75725299bb39aa970e9bb248fcd1b8707cda68f9b3",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": true,
+          "adapters": [
+            "sft_v2_500"
+          ],
+          "startup_seconds": 225.1
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 1149,
+        "llm_calls": 1285,
+        "total_tokens": 0,
+        "agent_seconds_mean": 234.7,
+        "decode_tok_s": 86.0
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 3,
+        "n": 30,
+        "rate": 0.1,
+        "graded_at": "2026-10-05T10:47:16+09:00",
+        "mismatches": [
+          "rich_3882",
+          "rich_3894",
+          "rich_3905"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（並列 3）で Docker 再採点 3/30（10.0%）。親の expA017（9/30）から 0 勝 6 敗（fastapi_15589・rich_3006・rich_3043・rich_3278・rich_3506・rich_4075 を落とした）。vLLM はアダプタ（q/k/v/o/gate/up/down）を読めた。終わり方はツール 40 回の上限 16 件・時間切れ 14 件で、提出できたのは 6/30。1 タスクで pytest を 3〜23 回走らせ、reproduce_issue.py をリポジトリ直下に作るなど、OpenHands の記録の丁寧な段取り（テストを一通り走らせる、再現スクリプトを書く）を覚え、4.5 分・40 回の予算に収まらなくなった。正しいファイルを直したのは 5/30（expA017 は 22/30）"
+}
