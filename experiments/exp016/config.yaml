@@ -2,6 +2,6 @@ origin: human
 parent: exp015
 title: 自分の成功記録を集める（2 台目）
 category: LoRA
-hypothesis: ""
-changes: ""
+hypothesis: "（データ集めの実験）expA017 を学習用のタスク 51 件（train51_v1）で 4 回ずつ走らせ、Docker で採点し直して成功した記録を LoRA の学習データにする。4.5 分・40 回の条件で成功した自分の動きを学べば、お手本（OpenHands）の段取りを真似て悪化した exp013 と違い、条件に合った振る舞いが強まる"
+changes: "agent/ は expA017 と同じ。評価セットを train51_v1 にし、VM には fastapi のテスト用の依存を足す（--extra-test-deps）。exp015 と同時に別の G4 で回すための複製"
 tags: [lora, data-collection]
