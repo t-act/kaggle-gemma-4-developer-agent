@@ -235,7 +235,7 @@ def wait_token(session, timeout_minutes=20):
 def setup(args):
     wait_token(args.session)
     cmd = (
-        f"cd {REMOTE_REPO} && bash scripts/setup_gpu.sh"
+        f"cd {REMOTE_REPO} && {'EXTRA_TEST_DEPS=1 ' if getattr(args, 'extra_test_deps', False) else ''}bash scripts/setup_gpu.sh"
         f" && uv run --no-sync python scripts/fetch_data.py --evalset {shlex.quote(args.evalset)}"
         " && (test -s models/MODEL_PATH || uv run --no-sync python scripts/fetch_model.py)"
     )
@@ -555,6 +555,11 @@ def main():
     sub.add_parser("push")
     p = sub.add_parser("setup")
     p.add_argument("--evalset", required=True)
+    p.add_argument(
+        "--extra-test-deps",
+        action="store_true",
+        help="fastapi のテスト用の依存を VM に足す（学習用の記録を集めるときだけ）",
+    )
     p = sub.add_parser("eval")
     p.add_argument("--exp", required=True)
     p.add_argument("--evalset", required=True)
@@ -566,6 +571,11 @@ def main():
     p = sub.add_parser("run", help="up、setup、eval を続けて行い、最後に必ず down する")
     p.add_argument("--gpu", choices=GPU_PREFERENCE)
     p.add_argument("--exp", required=True, nargs="+", help="複数渡すとセットアップ 1 回で続けて評価する")
+    p.add_argument(
+        "--extra-test-deps",
+        action="store_true",
+        help="fastapi のテスト用の依存を VM に足す（学習用の記録を集めるときだけ）",
+    )
     p.add_argument("--concurrency", type=int, default=1)
     p.add_argument("--evalset", required=True)
     p.add_argument("--time-scale", type=float, default=1.0)

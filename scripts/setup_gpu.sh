@@ -82,3 +82,13 @@ import vllm  # noqa: E402,F401  import が通ることだけ確かめる
 
 print("vllm import ok")
 EOF
+
+# 学習用の記録を集めるとき（EXTRA_TEST_DEPS=1）だけ、fastapi のテストが読み込む依存を VM の環境に足す。
+# エージェントは subprocess のサンドボックスで VM の環境のパッケージを使って再現やテストを走らせるため。
+# 評価のときは足さない。inline-snapshot が pytest のプラグインとして rich を先に読み込み、rich のタスクで手元の修正ではなく
+# 入っている rich がテストされてしまうため
+if [ "${EXTRA_TEST_DEPS:-0}" = "1" ]; then
+	grep -hvE '^\s*(#|$)' evalsets/overlay_wheels.txt evalsets/overlay_fastapi_wheels.txt >"$WORK/extra.txt"
+	uv pip install --python .venv/bin/python -r "$WORK/extra.txt"
+	echo "extra test deps installed: $(wc -l <"$WORK/extra.txt") packages"
+fi

@@ -98,7 +98,7 @@ colab-run:
 ifeq ($(PARALLEL),1)
 	@for e in $(EXP); do \
 		nohup $(RUN) python scripts/colab.py --session g4da-$$e run --gpu G4 --exp $$e --evalset $(SET) --time-scale $(TIME_SCALE) \
-			--concurrency $(EVAL_CONCURRENCY) > data/colab/$$e-$(SET).log 2>&1 & \
+			--concurrency $(EVAL_CONCURRENCY) $(if $(EXTRA_TEST_DEPS),--extra-test-deps) > data/colab/$$e-$(SET).log 2>&1 & \
 		echo "$$e: セッション g4da-$$e、ログ data/colab/$$e-$(SET).log"; \
 	done
 	@echo "各セッションでトークンを求められたら: colab upload -s g4da-<実験> ~/.kaggle/access_token /root/.kaggle/access_token"

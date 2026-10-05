@@ -4,12 +4,13 @@ Colab の subprocess 採点は依存の解決が Docker と違い、採点側と
 """
 
 import argparse
+import json
 import sys
 
 from src.bundle import load_eval_config
 from src.evalsets import load_evalset
 from src.experiment import _validation_errors
-from src.grading import docker_image_id, grade, image_ref
+from src.grading import controls_path, docker_image_id, grade, image_ref
 from src.paths import AGENT_DIR, DATA_DIR, EXPERIMENTS_DIR
 from src.results import load_records, load_results, now_iso, write_records, write_results
 from src.stack import HARNESS_VERSION, SANDBOX_PROFILES
@@ -26,6 +27,27 @@ def evalset_profile(evalset_name):
         if backend == "docker" and profile in SANDBOX_PROFILES:
             return profile
     return "public"
+
+
+def task_profiles(evalset_name, instance_ids):
+    """対照の画像が複数ある評価セット（学習用の train51 など）で、タスクごとに gold が通り空パッチが落ちた画像を返す。
+
+    fastapi は starlette の版でスナップショットごとに通る画像が違うため、1 つの画像では全件を正しく採点できない。
+    """
+    profiles = [p for b, _, p in (n.partition("-") for n in load_evalset(evalset_name)["controls"]) if b == "docker"]
+    if len(profiles) <= 1:
+        return dict.fromkeys(instance_ids, evalset_profile(evalset_name))
+    chosen = {}
+    for profile in profiles:
+        rows = [json.loads(line) for line in controls_path("docker", profile).read_text().splitlines()]
+        by = {}
+        for r in rows:
+            by.setdefault(r["instance_id"], {})[r["kind"]] = r
+        for iid, k in by.items():
+            gold, empty = k.get("gold", {}), k.get("empty", {})
+            if iid not in chosen and gold.get("resolved") and not empty.get("resolved"):
+                chosen[iid] = profile
+    return {iid: chosen.get(iid, profiles[0]) for iid in instance_ids}
 
 
 def main():
@@ -52,21 +74,29 @@ def main():
     by_id = tasks_by_id()
     # 採点側は提出物の eval_config の timeout_seconds を pytest の制限時間に使うため、同じ値で採点する
     timeout_seconds = load_eval_config(exp_dir / AGENT_DIR)["timeout_seconds"]
-    profile = args.profile or evalset_profile(f"{run['evalset']['id']}_v{run['evalset']['version']}")
-    image = SANDBOX_PROFILES[profile]
-    image_id = docker_image_id(image)
+    evalset_name = f"{run['evalset']['id']}_v{run['evalset']['version']}"
     # 空のパッチは採点側でも Phase 2 に回らず未解決になるため、採点せずに False とする
-    items = [(by_id[r["instance_id"]], r["patch"]) for r in records if r["patch"].strip()]
-    print(f"[regrade] {args.exp} {args.run_id}: {len(items)}/{len(records)} 件のパッチを採点する")
-    graded = grade(
-        items,
-        backend="docker",
-        concurrency=args.concurrency,
-        timeout_seconds=timeout_seconds,
-        results_dir=LOGS_DIR / f"{HARNESS_VERSION}" / args.exp / args.run_id,
-        profile=profile,
-        image_id=image_id,
-    )
+    patched = [r for r in records if r["patch"].strip()]
+    if args.profile:
+        per_task = dict.fromkeys((r["instance_id"] for r in patched), args.profile)
+    else:
+        per_task = task_profiles(evalset_name, [r["instance_id"] for r in patched])
+    graded, images = [], []
+    for profile in sorted(set(per_task.values())):
+        image = SANDBOX_PROFILES[profile]
+        image_id = docker_image_id(image)
+        images.append(image_ref(image_id, image))
+        items = [(by_id[r["instance_id"]], r["patch"]) for r in patched if per_task[r["instance_id"]] == profile]
+        print(f"[regrade] {args.exp} {args.run_id}: {profile} で {len(items)}/{len(records)} 件のパッチを採点する")
+        graded += grade(
+            items,
+            backend="docker",
+            concurrency=args.concurrency,
+            timeout_seconds=timeout_seconds,
+            results_dir=LOGS_DIR / f"{HARNESS_VERSION}" / args.exp / args.run_id,
+            profile=profile,
+            image_id=image_id,
+        )
     crashed = [g["instance_id"] for g in graded if g["crashed"]]
     if crashed:
         sys.exit(f"採点が例外で落ちたため記録しない: {crashed}")
@@ -78,7 +108,7 @@ def main():
     resolved = sum(r["regrade_resolved"] for r in records)
     run["regrade"] = {
         "backend": "docker",
-        "image": image_ref(image_id, image),
+        "image": " + ".join(images),
         "resolved": resolved,
         "n": len(records),
         "rate": resolved / len(records),
