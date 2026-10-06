@@ -1,0 +1,257 @@
+{
+  "exp_id": "exp019",
+  "origin": "human",
+  "parent": "expA017",
+  "created_at": "2026-10-06T13:41:16+00:00",
+  "hypothesis": "exp017・exp018 は B'（最初の編集まで中央値 17 回）の長い探索を覚え、編集しないまま予算を使い切るタスクが 4→13・15 件に増えた。B' を最初の編集まで 10 回以内の記録に絞れば（中央値 9 回）、早く編集に入る振る舞いを学び、exp018 より解決数が増える",
+  "changes": "exp018 から学習データの B' の選び方だけを変えた（agent/ の差は adapter 名だけ）。agent/adapters/mix_v3/ に LoRA のアダプタ（r=16、q/k/v/o/gate/up/down、bf16、学習の設定は exp017・exp018 と同じ）を置き、agent.yaml に adapter: mix_v3 を足した。学習データは data/lora/mix_v3.jsonl の 192 件＝自分の記録 96 件（exp018 と同じ）＋B' 96 件。B' は sft_bprime_v1 のうち最初の編集までの呼び出しが 10 回以内の記録がある 131 タスクから、1 タスク 1 件（最初の編集が最も早い記録）、1.6 万 tokens 以内の 124 件から乱数（seed 0）で 96 件。1 周（grad-accum 8、24 回の更新）",
+  "tags": [
+    "lora",
+    "sft",
+    "self-data",
+    "swe-rebench"
+  ],
+  "agent": {
+    "bundle_sha256": "13dec48b10e00f7901fee4b0ec3c6d206ee84df72b1073fdf8923fb52c3a739f",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [
+      {
+        "name": "mix_v3",
+        "r": 16,
+        "target_modules": [
+          "(",
+          "(",
+          "(",
+          ")",
+          ")",
+          ")",
+          "*",
+          "+",
+          ".",
+          ".",
+          ".",
+          ".",
+          ".",
+          ".",
+          "\\",
+          "\\",
+          "\\",
+          "\\",
+          "\\",
+          "\\",
+          "_",
+          "_",
+          "_",
+          "_",
+          "_",
+          "_",
+          "_",
+          "_",
+          "_",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "d",
+          "d",
+          "d",
+          "e",
+          "e",
+          "e",
+          "e",
+          "e",
+          "f",
+          "g",
+          "g",
+          "g",
+          "j",
+          "j",
+          "j",
+          "j",
+          "j",
+          "j",
+          "j",
+          "k",
+          "l",
+          "l",
+          "l",
+          "l",
+          "l",
+          "m",
+          "m",
+          "n",
+          "n",
+          "n",
+          "o",
+          "o",
+          "o",
+          "o",
+          "o",
+          "o",
+          "o",
+          "o",
+          "o",
+          "o",
+          "p",
+          "p",
+          "p",
+          "p",
+          "p",
+          "p",
+          "p",
+          "p",
+          "p",
+          "q",
+          "r",
+          "r",
+          "r",
+          "r",
+          "r",
+          "r",
+          "r",
+          "r",
+          "s",
+          "s",
+          "t",
+          "t",
+          "t",
+          "u",
+          "u",
+          "v",
+          "w",
+          "y",
+          "|",
+          "|",
+          "|",
+          "|",
+          "|",
+          "|"
+        ],
+        "bytes": 489840816,
+        "sha256": "443c01b444e6946cf639629f39128973074ceaf1f080cd0e7c3b5aa7343cfc98"
+      }
+    ],
+    "n_agents": 1,
+    "files": [
+      "adapters/mix_v3/adapter_config.json",
+      "adapters/mix_v3/adapter_model.safetensors",
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md",
+      "skills/swe-tools/SKILL.md",
+      "skills/swe-tools/scripts/_common.py",
+      "skills/swe-tools/scripts/find_code.py",
+      "skills/swe-tools/scripts/related_tests.py",
+      "skills/swe-tools/scripts/run_repro.py"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-06T13:41:16+00:00",
+      "finished_at": "2026-10-06T14:26:15+00:00",
+      "wall_time_sec": 2698.7,
+      "git_hash": "8917b05",
+      "bundle_sha256": "13dec48b10e00f7901fee4b0ec3c6d206ee84df72b1073fdf8923fb52c3a739f",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": true,
+          "adapters": [
+            "mix_v3"
+          ],
+          "startup_seconds": 240.1
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 859,
+        "llm_calls": 922,
+        "total_tokens": 0,
+        "agent_seconds_mean": 241.0,
+        "decode_tok_s": 100.4
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 5,
+        "n": 30,
+        "rate": 0.16666666666666666,
+        "graded_at": "2026-10-06T23:29:44+09:00",
+        "mismatches": [
+          "rich_3006",
+          "rich_3278",
+          "rich_3882",
+          "rich_3894",
+          "rich_3905"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（並列 3）で Docker 再採点 5/30（16.7%）。親の expA017（9/30）から 0 勝 4 敗（fastapi_15589・rich_3043・rich_3506・rich_4075）、exp018（4/30）から 1 勝 0 敗（rich_3894）。学習は 24 回の更新で損失 0.77→0.39（最初と最後の 4 回の平均は 0.66→0.37）。最初の編集までの呼び出しの中央値は 7（expA017 12、exp018 9）で、早く編集に入る振る舞いは学べた。編集なしは 11/30（exp018 15、expA017 4）に減ったが、時間切れ 20/30（expA017 8）、平均 241 秒で、解決は戻らなかった。LoRA 3 本（exp017 6、exp018 4、exp019 5）はどれも親を下回り、親が解いた rich_3043・rich_3506・rich_4075 を 3 本とも落とした。B' の選び方を変えても、自分の記録（24 タスク・fastapi のみ・1 タスク最大 5 件）との混合では伸びない"
+}
