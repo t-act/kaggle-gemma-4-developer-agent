@@ -1,0 +1,202 @@
+{
+  "exp_id": "exp016",
+  "origin": "human",
+  "parent": "exp015",
+  "created_at": "2026-10-05T12:32:32+00:00",
+  "hypothesis": "（データ集めの実験）expA017 を学習用のタスク 51 件（train51_v1）で 4 回ずつ走らせ、Docker で採点し直して成功した記録を LoRA の学習データにする。4.5 分・40 回の条件で成功した自分の動きを学べば、お手本（OpenHands）の段取りを真似て悪化した exp013 と違い、条件に合った振る舞いが強まる",
+  "changes": "agent/ は expA017 と同じ。評価セットを train51_v1 にし、VM には fastapi のテスト用の依存を足す（--extra-test-deps）。exp015 と同時に別の G4 で回すための複製",
+  "tags": [
+    "lora",
+    "data-collection"
+  ],
+  "agent": {
+    "bundle_sha256": "ed4720e8cb42e95f1fffc63ea2d27b4b7e5d44c4953229a4705054e367a773f2",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md",
+      "skills/swe-tools/SKILL.md",
+      "skills/swe-tools/scripts/_common.py",
+      "skills/swe-tools/scripts/find_code.py",
+      "skills/swe-tools/scripts/related_tests.py",
+      "skills/swe-tools/scripts/run_repro.py"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "train51_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-05T12:32:32+00:00",
+      "finished_at": "2026-10-05T13:30:27+00:00",
+      "wall_time_sec": 3475.2,
+      "git_hash": "aa36a10",
+      "bundle_sha256": "ed4720e8cb42e95f1fffc63ea2d27b4b7e5d44c4953229a4705054e367a773f2",
+      "evalset": {
+        "id": "train51",
+        "version": 1,
+        "sha256": "48dd592acac87864baa06efb442ffdef492ac76980b38c29efc19f370c96024a",
+        "n": 51
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 176.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 22,
+        "n": 51,
+        "rate": 0.43137254901960786
+      },
+      "usage": {
+        "tool_calls": 1204,
+        "llm_calls": 1338,
+        "total_tokens": 0,
+        "agent_seconds_mean": 193.0,
+        "decode_tok_s": 124.1
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay-fastapi@sha256:78b626bdd2d3ad9afdf8086d21e9f9e39cb4a5c867e72135fe22198430fc478d + swebench-sandbox:overlay-fastapi-s047@sha256:3a9a2270b92adc94fc01c01920668e356de92342bed0b433d1a5bc7bf5ac7693",
+        "resolved": 22,
+        "n": 51,
+        "rate": 0.43137254901960786,
+        "graded_at": "2026-10-06T08:52:34+09:00",
+        "mismatches": []
+      },
+      "error": null
+    },
+    {
+      "run_id": "train51_v1-colab-r2",
+      "status": "done",
+      "started_at": "2026-10-05T13:31:06+00:00",
+      "finished_at": "2026-10-05T14:28:48+00:00",
+      "wall_time_sec": 3462.1,
+      "git_hash": "aa36a10-dirty",
+      "bundle_sha256": "ed4720e8cb42e95f1fffc63ea2d27b4b7e5d44c4953229a4705054e367a773f2",
+      "evalset": {
+        "id": "train51",
+        "version": 1,
+        "sha256": "48dd592acac87864baa06efb442ffdef492ac76980b38c29efc19f370c96024a",
+        "n": 51
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 70.9
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 23,
+        "n": 51,
+        "rate": 0.45098039215686275
+      },
+      "usage": {
+        "tool_calls": 1270,
+        "llm_calls": 1376,
+        "total_tokens": 0,
+        "agent_seconds_mean": 196.0,
+        "decode_tok_s": 122.2
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay-fastapi@sha256:78b626bdd2d3ad9afdf8086d21e9f9e39cb4a5c867e72135fe22198430fc478d + swebench-sandbox:overlay-fastapi-s047@sha256:3a9a2270b92adc94fc01c01920668e356de92342bed0b433d1a5bc7bf5ac7693",
+        "resolved": 23,
+        "n": 51,
+        "rate": 0.45098039215686275,
+        "graded_at": "2026-10-06T09:01:03+09:00",
+        "mismatches": []
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": ""
+}
