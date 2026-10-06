@@ -1,0 +1,7 @@
+origin: human
+parent: expA017
+title: 原因のコードを読んだら検索を禁じる
+category: 時間と予算
+hypothesis: "揺れるタスクの失敗の最大の型は、正しいファイルを開いたのに検索を続け、編集しないまま予算を使い切ること。プロンプトの指示は推奨より禁止の形のほうが守られる（skill を最初に: 推奨 expA013 0.50、禁止 exp003 0.83）。原因のコードを読んだ後の検索を禁じ、次の呼び出しを edit_file にさせれば、exp020（推奨の形）より直しに踏み切る回が増え、解決数が増える"
+changes: "prompts/system.md の「1. Locate efficiently」の最後に 1 項目を足した: 問題の振る舞いを生む関数（トレースバックの行、誤った値を返す関数、新しいオプションが変えるべき経路）を読んだ後は grep・find・search_similar_code などの検索を使ってはいけない。次の呼び出しはその箇所への edit_file にする。誤っていれば手順 4 の確認で分かる。exp020 とはこの 1 項目の書き方（推奨か禁止か）だけが違う。ほかは expA017 のまま"
+tags: [prompt, locate, commit, prohibition]
