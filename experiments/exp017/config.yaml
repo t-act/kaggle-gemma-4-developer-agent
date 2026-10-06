@@ -1,0 +1,7 @@
+origin: human
+parent: expA017
+title: 自分の成功記録と B' を 1:3 で混ぜて LoRA
+category: LoRA
+hypothesis: "exp013 は OpenHands の記録の確かめの癖（pytest の繰り返し）を覚えて 9→3 件に落ちた。採点と同じ条件（4.5 分、40 回）で自分が解けた記録（棄却サンプリング）を 4 分の 1 混ぜ、お手本（B'）は 30 回以内・pytest 1 回以内に絞れば、時間内に直し切る振る舞いが強まり expA017 より解決数が増える"
+changes: "agent/adapters/mix_v1/ に LoRA のアダプタ（r=16、言語モデルの q/k/v/o/gate/up/down、bf16 で学習）を置き、agent.yaml に adapter: mix_v1 を足した。学習データは data/lora/mix_v1.jsonl の 384 件＝自分の成功記録 96 件（exp015・exp016 の train51_v1 で Docker 採点で解けたもの、24 タスク、1 タスク 5 件まで、Workspace Layout を除く）＋ B' 288 件（SWE-rebench の OpenHands の記録を確かめの段で切り、30 回以内・pytest 1 回以内、1 タスク 1 件）。1.6 万 tokens 以内を 1 周（grad-accum 8）。プロンプトや予算は expA017 のまま。アダプタは gitignore で、評価のとき colab.py が VM へ送る"
+tags: [lora, sft, self-data, swe-rebench]
