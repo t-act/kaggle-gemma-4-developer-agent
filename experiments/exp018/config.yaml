@@ -1,0 +1,7 @@
+origin: human
+parent: expA017
+title: 自分の成功記録と B' を 1:1 で混ぜて LoRA
+category: LoRA
+hypothesis: "exp017（1:3）は B' の長い探索（最初の編集まで中央値 17 回、自分の記録は 5 回）を覚え、編集しないまま予算を使い切るタスクが 4→13 件に増えて 6/30 に落ちた。B' の比率を下げて自分の記録と 1:1 にすれば、早く編集に入る振る舞いが優勢になり、exp017 より解決数が増える"
+changes: "exp017 から学習データだけを変えた（agent/ の差は adapter 名だけ）。agent/adapters/mix_v2/ に LoRA のアダプタ（r=16、q/k/v/o/gate/up/down、bf16、学習の設定は exp017 と同じ）を置き、agent.yaml に adapter: mix_v2 を足した。学習データは data/lora/mix_v2.jsonl の 192 件＝mix_v1 の自分の記録 96 件すべて＋mix_v1 の B' 288 件から乱数（seed 0）で選んだ 96 件。1 周（grad-accum 8、24 回の更新）"
+tags: [lora, sft, self-data, swe-rebench]
