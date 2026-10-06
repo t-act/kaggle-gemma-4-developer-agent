@@ -5,15 +5,18 @@ Evaluator は Phase 1（エージェントの実行）と組みになってい�
 """
 
 import asyncio
+import contextvars
 import json
 import re
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import docker
 from adk_submission import ModelRegistry
 from swegemma.config import EvalConfig
 from swegemma.deduplication import resolve_task_snapshot_paths
+from swegemma.harness import verification
 from swegemma.harness.verification import verify_task
 from swegemma.sandbox import ContainerConfig, ContainerManager, SubprocessManager
 from swegemma.warnings import _suppress_warnings
@@ -81,6 +84,47 @@ def pytest_summary(test_output):
     return "; ".join(parts)[:SUMMARY_MAX_CHARS] or None
 
 
+# テスト単位の結果を取るときだけ、採点の pytest が書く JUnit XML を読み出す。verify_task は終了コードが 0 のときしか
+# XML を読まず、落ちたテストの名前を返さないため、sandbox_exec を包んで pytest の直後に XML を写す。
+# 箱（dict）を渡していない採点では何もしないので、gold・empty の対照や再採点の判定は変わらない
+_JUNIT_BOX = contextvars.ContextVar("junit_box", default=None)
+_JUNIT_PATH = re.compile(r"--junitxml=(\S+)")
+_original_sandbox_exec = verification.sandbox_exec
+
+
+async def _capturing_sandbox_exec(docker, eval_id, cmd, *args, **kwargs):
+    res = await _original_sandbox_exec(docker, eval_id, cmd, *args, **kwargs)
+    box = _JUNIT_BOX.get()
+    m = _JUNIT_PATH.search(cmd) if box is not None and "-m pytest" in cmd else None
+    if m:
+        xml = await _original_sandbox_exec(docker, eval_id, f"cat {m.group(1)} 2>/dev/null || true")
+        box["xml"] = xml.stdout or ""
+    return res
+
+
+verification.sandbox_exec = _capturing_sandbox_exec
+
+
+def junit_outcomes(xml_content):
+    """{テストの識別子: "pass" | "fail" | "skip"}。識別子は classname::name（パラメータ付きは name に [..] が残る）。"""
+    if not xml_content or not xml_content.strip():
+        return {}
+    try:
+        root = ET.fromstring(xml_content)
+    except ET.ParseError:
+        return {}
+    out = {}
+    for tc in root.iter("testcase"):
+        node = f"{tc.attrib.get('classname', '')}::{tc.attrib.get('name', '')}"
+        if tc.find("failure") is not None or tc.find("error") is not None:
+            out[node] = "fail"
+        elif tc.find("skipped") is not None:
+            out[node] = "skip"
+        else:
+            out[node] = "pass"
+    return out
+
+
 def _sandbox(backend, timeout_seconds, image_id):
     if backend == "docker":
         return ContainerManager(ContainerConfig(image=image_id, timeout_seconds=timeout_seconds))
@@ -103,7 +147,9 @@ def _eval_config(backend, timeout_seconds, results_dir, image_id):
     )
 
 
-async def _grade_one(sandbox, config, task, patch, log_path):
+async def _grade_one(sandbox, config, task, patch, log_path, per_test=False):
+    box = {} if per_test else None
+    _JUNIT_BOX.set(box)
     snapshot, base_snapshot, snapshot_patch = resolve_task_snapshot_paths(
         config.snapshots_dir, task.instance_id, task.repo
     )
@@ -133,7 +179,9 @@ async def _grade_one(sandbox, config, task, patch, log_path):
             "crashed": True,
         }
     log_path.write_text(res.test_output)
+    extra = {"tests": junit_outcomes(box.get("xml", ""))} if per_test else {}
     return {
+        **extra,
         "instance_id": task.instance_id,
         "resolved": bool(res.resolved),
         "test_exit_code": res.test_exit_code,
@@ -144,14 +192,16 @@ async def _grade_one(sandbox, config, task, patch, log_path):
     }
 
 
-async def _grade_all(items, backend, concurrency, timeout_seconds, results_dir, image_id, on_result):
+async def _grade_all(items, backend, concurrency, timeout_seconds, results_dir, image_id, on_result, per_test=False):
     sandbox = _sandbox(backend, timeout_seconds, image_id)
     config = _eval_config(backend, timeout_seconds, results_dir, image_id)
     semaphore = asyncio.Semaphore(concurrency)
 
     async def worker(task, patch):
         async with semaphore:
-            result = await _grade_one(sandbox, config, task, patch, results_dir / f"{task.instance_id}.log")
+            result = await _grade_one(
+                sandbox, config, task, patch, results_dir / f"{task.instance_id}.log", per_test=per_test
+            )
         if on_result is not None:
             on_result(result)
         return result
@@ -162,13 +212,24 @@ async def _grade_all(items, backend, concurrency, timeout_seconds, results_dir, 
         sandbox.cleanup_all()
 
 
-def grade(items, backend, concurrency, timeout_seconds, results_dir, profile="public", image_id=None, on_result=None):
+def grade(
+    items,
+    backend,
+    concurrency,
+    timeout_seconds,
+    results_dir,
+    profile="public",
+    image_id=None,
+    on_result=None,
+    per_test=False,
+):
     """(Task, パッチ) の組を採点し、入力と同じ順に結果の dict を返す。
 
     timeout_seconds は採点時の pytest の制限時間になる。採点側は提出物の eval_config の timeout_seconds を
     そのまま使うため（verification.py の pytest 呼び出し）、再採点では実験の値を渡す。
     結果は instance_id、resolved、test_exit_code、error、summary（pytest の最終行）、seconds、crashed。
     pytest の出力は results_dir/<instance_id>.log に残す。on_result を渡すと 1 件終わるごとに結果を渡して呼ぶ。
+    per_test=True のときは、結果に tests（junit_outcomes の形のテストごとの結果）を足す。
     """
     if backend not in BACKENDS:
         raise ValueError(f"backend は {BACKENDS} のどれか: {backend}")
@@ -188,5 +249,16 @@ def grade(items, backend, concurrency, timeout_seconds, results_dir, profile="pu
     results_dir.mkdir(parents=True, exist_ok=True)
     _suppress_warnings()
     return asyncio.run(
-        _grade_all(items, backend, max(1, concurrency), timeout_seconds, results_dir, image_id, on_result)
+        _grade_all(items, backend, max(1, concurrency), timeout_seconds, results_dir, image_id, on_result, per_test)
     )
+
+
+def resolved_by_spec(outcomes, spec):
+    """テスト単位の判定（scripts/make_f2p.py の spec）。gold で通るテスト（f2p を含む）がすべて通れば成功。
+
+    gold でも落ちるテストは、修正と関係ない環境の差なので見ない。spec は学習データ集めの判定だけに使い、
+    評価（dev30・holdout）と train51 の判定は verify_task の resolved のまま変えない。
+    """
+    if not spec.get("f2p"):
+        return False
+    return all(outcomes.get(n) == "pass" for n in spec["gold_pass"])
