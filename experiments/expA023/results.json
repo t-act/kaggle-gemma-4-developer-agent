@@ -1,0 +1,136 @@
+{
+  "exp_id": "expA023",
+  "origin": "claude",
+  "parent": "exp023",
+  "created_at": "2026-10-07T14:11:13+00:00",
+  "hypothesis": "exp023（8 分・28 回、12 回目までに編集）は時間切れを 8→1 件に減らしたが解決は 7/30 で、正しいファイルを開いてから編集までは中央値 14 回と長いまま。0.18 の公開ノートが入れている「20 回目以降は新しい探索を始めない」を足せば、終盤の探索に使う時間が確かめと直しに回り、解決数が増える。決まった回数での具体的な指示なので守られやすい型",
+  "changes": "prompts/system.md の Time plan に 1 項目を足した: 20 回目の呼び出しの後は新しい探索を始めない（新しい grep・find・search_similar_code、まだ読んでいないファイルの read_file を使わない）。手元の編集の確かめ・直し・提出だけをする。ほかは exp023 のまま",
+  "tags": [
+    "prompt",
+    "budget",
+    "public-notebook"
+  ],
+  "agent": {
+    "bundle_sha256": "297585b4545532deab19d603f7e5a08047ed3d5a68a859d3febc247ebec729ca",
+    "eval_config": {
+      "timeout_seconds": 240,
+      "max_tool_calls": 28,
+      "max_time_minutes": 8.0,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md",
+      "skills/swe-tools/SKILL.md",
+      "skills/swe-tools/scripts/_common.py",
+      "skills/swe-tools/scripts/find_code.py",
+      "skills/swe-tools/scripts/related_tests.py",
+      "skills/swe-tools/scripts/run_repro.py"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-07T14:11:13+00:00",
+      "finished_at": "2026-10-07T14:49:16+00:00",
+      "wall_time_sec": 2282.5,
+      "git_hash": "798a8db",
+      "bundle_sha256": "297585b4545532deab19d603f7e5a08047ed3d5a68a859d3febc247ebec729ca",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 240,
+          "max_tool_calls": 28,
+          "max_time_minutes": 8.0,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 210.1
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 650,
+        "llm_calls": 741,
+        "total_tokens": 0,
+        "agent_seconds_mean": 204.7,
+        "decode_tok_s": 123.5
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 6,
+        "n": 30,
+        "rate": 0.2,
+        "graded_at": "2026-10-08T00:01:11+09:00",
+        "mismatches": [
+          "fastapi_15589",
+          "rich_3006",
+          "rich_3278",
+          "rich_3882",
+          "rich_3894",
+          "rich_3905"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（並列 3）で Docker 再採点 6/30（20.0%）。親の exp023（7/30）から 0 勝 1 敗（rich_3043 を落とした）、expA017（9/30）から 0 勝 3 敗。指示は一部効いた: 20 回を超えた回は 26→20 件に減り、正しいファイルを開いた後の検索は平均 5.0→3.3 回、開いてから編集までは中央値 14→11 回、時間切れ 0 件、平均 205 秒。ただし 20 回を超えた回の 12/20 は、その後も新しい探索をしていて、守られたのは約 4 割。探索が減っても解決は増えず、ぶれ（±2 件）の範囲で下がった"
+}
