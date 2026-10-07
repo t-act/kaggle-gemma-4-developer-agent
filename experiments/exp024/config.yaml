@@ -1,0 +1,7 @@
+origin: human
+parent: expA017
+title: 公開ノート Budget-Fit Single Agent をそのまま dev30 で回す
+category: 基準
+hypothesis: "dev30 がどれだけ LB を予測できるかを確かめる。公開ノート Budget-Fit Single Agent は public 0.18 と報告され、expA017 は LB 0.13。dev30 が LB の差を映すなら、このノートは dev30 で expA017（9/30、期待値は約 6.7）以上になる"
+changes: "agent/ を公開ノート Budget-Fit Single Agent（verracodeguacas/gemma-4-agent-budget-fit-single-agent）の 4 ファイルにそっくり置き換えた（agent.yaml、configs/sampling.yaml、eval_config.yaml、prompts/system.md）。skill はなし。予算は 8 分・28 回・240 秒・80 ターン、思考 4096、出力上限 8192。expA017 との比較ではなく、dev30 と LB の対応を見るための基準の run"
+tags: [baseline, public-notebook, calibration]
