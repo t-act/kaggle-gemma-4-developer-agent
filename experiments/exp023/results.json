@@ -1,0 +1,138 @@
+{
+  "exp_id": "exp023",
+  "origin": "human",
+  "parent": "expA017",
+  "created_at": "2026-10-07T13:03:24+00:00",
+  "hypothesis": "失敗の多くは調べ続けて時間切れになる回で、成功した回は短い（揺れるタスクで中央値 18 回・128 秒）が、成功の 25% は 240 秒より後に終わる。回数を 28 回に絞れば探し続ける回が機械的に早く終わり、その分で持ち時間を 8 分に延ばせば遅いが正しい道筋の回が最後まで走れて、解決数が増える。公開ノート Budget-Fit Single Agent はこの予算で public 0.18（expA017 は 0.13）と報告している",
+  "changes": "公開ノートのヒント 1 をまとめて入れた（予算の組み方として 1 つの変更と扱う）。eval_config: max_time_minutes 4.5→8、max_tool_calls 40→28、timeout_seconds 180→240（max_turns 50 はそのまま）。prompts/system.md: 予算の記述を新しい予算に合わせ（約 4 分→約 8 分と 28 回、240 秒→480 秒、探すのは ~15 回→~10 回）、編集の期限を「20 回目までに」から「12 回目までに編集していなければ最も可能性の高い関数をすぐ編集する」に、提出の目安を 25 回→24 回にした。ほかは expA017 のまま",
+  "tags": [
+    "budget",
+    "time",
+    "tool-calls",
+    "public-notebook"
+  ],
+  "agent": {
+    "bundle_sha256": "d672fec0c242724c1cf9b6c6b6452d2870d208ac3277ee9271a8237bd5eeee29",
+    "eval_config": {
+      "timeout_seconds": 240,
+      "max_tool_calls": 28,
+      "max_time_minutes": 8.0,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md",
+      "skills/swe-tools/SKILL.md",
+      "skills/swe-tools/scripts/_common.py",
+      "skills/swe-tools/scripts/find_code.py",
+      "skills/swe-tools/scripts/related_tests.py",
+      "skills/swe-tools/scripts/run_repro.py"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "dev30_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-07T13:03:24+00:00",
+      "finished_at": "2026-10-07T13:42:07+00:00",
+      "wall_time_sec": 2323.0,
+      "git_hash": "45c7b9f",
+      "bundle_sha256": "d672fec0c242724c1cf9b6c6b6452d2870d208ac3277ee9271a8237bd5eeee29",
+      "evalset": {
+        "id": "dev30",
+        "version": 1,
+        "sha256": "c6d433422096e91199fb47e59cb75214383549ac12ac0cc4e988389eb2ad1bd2",
+        "n": 30
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 240,
+          "max_tool_calls": 28,
+          "max_time_minutes": 8.0,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/root/.cache/kagglehub/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 122.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 30,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 680,
+        "llm_calls": 798,
+        "total_tokens": 0,
+        "agent_seconds_mean": 216.6,
+        "decode_tok_s": 123.5
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 7,
+        "n": 30,
+        "rate": 0.23333333333333334,
+        "graded_at": "2026-10-07T22:53:05+09:00",
+        "mismatches": [
+          "fastapi_15589",
+          "rich_3006",
+          "rich_3043",
+          "rich_3278",
+          "rich_3882",
+          "rich_3894",
+          "rich_3905"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "dev30_v1（並列 3）で Docker 再採点 7/30（23.3%）。親の expA017（9/30）から 0 勝 2 敗（rich_3506・rich_4075 を落とした）。時間切れは 8→1 件、回数の上限（28 回）で止まった回は 0。1 タスクの平均 217 秒（expA017 211 秒）、中央値 190 秒、最大 484 秒。呼び出しは平均 25.6 回、検索 7.1 回（8.5）、正しいファイルを開いてから編集まで中央値 14 回（15.5）。持ち時間を延ばしても平均時間はほぼ変わらず、時間切れは消えたが解決は増えなかった。make bundle は「全タスクが 8 分を使い切ると 18.1 時間」で止めるため、提出していない"
+}
