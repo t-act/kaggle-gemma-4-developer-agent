@@ -530,7 +530,7 @@ def status_cmd(args):
     regrades = _regrades(now)
     cols = [
         ("実験", 10, False),
-        ("状態", 14, False),
+        ("状態", 18, False),
         ("", BAR_WIDTH + 2, False),
         ("進捗", 7, True),
         ("経過", 8, True),
