@@ -1,0 +1,7 @@
+origin: human
+parent: expA017
+title: 残り回数の警告が出たら検索と読み込みを禁じる
+category: 時間と予算
+hypothesis: "揺れるタスクの失敗の最大の型は、正しいファイルを開いたのに調べ続け、編集しないまま予算を使い切ること。判断を要する指示（exp020・exp021）は守られなかったが、ハーネスが残り 10 回以下で道具の結果に自動で付ける budget_warning は画面に出る文字なので、それを合図に検索と読み込みを禁じれば守られ、編集しないまま終わる回が減って解決数が増える"
+changes: "prompts/system.md の Time plan に 1 項目を足した: 道具の結果に budget_warning が出たら（残り 10 回以下、上限 40 回なので 31 回目から）、grep・find・search_similar_code・read_file などの検索と読み込みを使ってはいけない。次の呼び出しは今の最善の修正での edit_file か、編集済みなら submit_patch にする。eval_config（40 回、4.5 分）を含め、ほかは expA017 のまま"
+tags: [prompt, budget, commit, prohibition]
