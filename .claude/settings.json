@@ -1,0 +1,42 @@
+{
+  "enabledMcpjsonServers": ["kaggle"],
+  "permissions": {
+    "allow": [
+      "mcp__kaggle__discussions_search",
+      "mcp__kaggle__discussions_list",
+      "mcp__kaggle__discussion_detail",
+      "mcp__kaggle__discussion_comments",
+      "mcp__kaggle__discussion_comments_search",
+      "mcp__kaggle__discussions_by_source",
+      "mcp__kaggle__discussions_solutions",
+      "mcp__kaggle__discussions_writeups",
+      "mcp__kaggle__discussions_trending",
+      "mcp__kaggle__competitions_list",
+      "mcp__kaggle__competition_get",
+      "mcp__kaggle__competition_leaderboard",
+      "mcp__kaggle__competition_submissions",
+      "mcp__kaggle__competition_files"
+    ],
+    "deny": [
+      "mcp__kaggle__competition_submit",
+      "mcp__kaggle__competition_download",
+      "mcp__kaggle__competition_leaderboard_download",
+      "mcp__kaggle__dataset_create",
+      "mcp__kaggle__dataset_create_version",
+      "mcp__kaggle__dataset_update_metadata",
+      "mcp__kaggle__dataset_delete",
+      "mcp__kaggle__dataset_download",
+      "mcp__kaggle__dataset_download_file",
+      "mcp__kaggle__file_upload",
+      "mcp__kaggle__kernel_push",
+      "mcp__kaggle__kernel_pull",
+      "mcp__kaggle__kernel_session_create",
+      "mcp__kaggle__kernel_session_cancel",
+      "mcp__kaggle__model_create",
+      "mcp__kaggle__model_update",
+      "mcp__kaggle__model_delete",
+      "mcp__kaggle__model_instance_create",
+      "mcp__kaggle__model_instance_version_create"
+    ]
+  }
+}

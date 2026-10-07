@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "kaggle": {
+      "command": "uvx",
+      "args": [
+        "--with",
+        "mcp[cli]<2",
+        "--from",
+        "git+https://github.com/Galaxy-Dawn/kaggle-mcp@2abe95a2934dd82ee81247da7a2ffccb9e9c4d5a",
+        "kaggle-mcp-server"
+      ]
+    }
+  }
+}
