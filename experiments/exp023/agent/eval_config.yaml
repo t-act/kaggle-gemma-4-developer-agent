@@ -1,0 +1,9 @@
+# 採点は約 120 タスクを逐次に処理し、全体で 12 時間を超えると提出全体がエラーになる。
+# 公開ノート Budget-Fit Single Agent（public 0.18）の予算: 回数を 28 回に絞って探し続ける回を機械的に打ち切り、
+# その分で持ち時間を 8 分に延ばして、遅いが正しい道筋の回を最後まで走らせる。同ノートは採点が 12 時間以内に終わったと報告している。
+# timeout_seconds は採点時の pytest の制限時間にも使われ、requests のテストは約 100 秒かかるため 240 秒にする
+evaluation:
+  timeout_seconds: 240
+  max_tool_calls: 28
+  max_time_minutes: 8
+  max_turns: 50
