@@ -1,0 +1,7 @@
+origin: claude
+parent: exp023
+title: 20 回目以降は新しい探索を始めない
+category: 時間と予算
+hypothesis: "exp023（8 分・28 回、12 回目までに編集）は時間切れを 8→1 件に減らしたが解決は 7/30 で、正しいファイルを開いてから編集までは中央値 14 回と長いまま。0.18 の公開ノートが入れている「20 回目以降は新しい探索を始めない」を足せば、終盤の探索に使う時間が確かめと直しに回り、解決数が増える。決まった回数での具体的な指示なので守られやすい型"
+changes: "prompts/system.md の Time plan に 1 項目を足した: 20 回目の呼び出しの後は新しい探索を始めない（新しい grep・find・search_similar_code、まだ読んでいないファイルの read_file を使わない）。手元の編集の確かめ・直し・提出だけをする。ほかは exp023 のまま"
+tags: [prompt, budget, public-notebook]
