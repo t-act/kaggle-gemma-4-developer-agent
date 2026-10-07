@@ -6,6 +6,7 @@ Colab の subprocess 採点は依存の解決が Docker と違い、採点側と
 import argparse
 import json
 import sys
+import time
 
 from src.bundle import load_eval_config
 from src.evalsets import load_evalset
@@ -18,6 +19,14 @@ from src.tasks import tasks_by_id
 
 # pytest のログ。テストの中身を含み競技データの再配布に当たるため、gitignore 済みの data/ の下に置く
 LOGS_DIR = DATA_DIR / "regrade_logs"
+# make colab-status が Colab の評価と並べて Docker の採点の進み具合を出すための記録
+STATUS_DIR = DATA_DIR / "colab"
+
+
+def write_progress(path, **fields):
+    st = json.loads(path.read_text()) if path.exists() else {}
+    st.update(fields, updated_at=time.time())
+    path.write_text(json.dumps(st, ensure_ascii=False, indent=2))
 
 
 def evalset_profile(evalset_name):
@@ -82,6 +91,16 @@ def main():
     else:
         per_task = task_profiles(evalset_name, [r["instance_id"] for r in patched])
     graded, images = [], []
+    progress = STATUS_DIR / f"regrade-{args.exp}.json"
+    progress.unlink(missing_ok=True)
+    write_progress(
+        progress, exp=args.exp, run_id=args.run_id, started_at=time.time(), done=0, total=len(patched), resolved=0
+    )
+
+    def on_result(result):
+        st = json.loads(progress.read_text())
+        write_progress(progress, done=st["done"] + 1, resolved=st["resolved"] + bool(result["resolved"]))
+
     for profile in sorted(set(per_task.values())):
         image = SANDBOX_PROFILES[profile]
         image_id = docker_image_id(image)
@@ -96,6 +115,7 @@ def main():
             results_dir=LOGS_DIR / f"{HARNESS_VERSION}" / args.exp / args.run_id,
             profile=profile,
             image_id=image_id,
+            on_result=on_result,
         )
     crashed = [g["instance_id"] for g in graded if g["crashed"]]
     if crashed:
@@ -119,6 +139,7 @@ def main():
     if errors:
         sys.exit("記録の検証に失敗したため書き込まない:\n" + "\n".join(f"  - {e}" for e in errors))
     write_results(exp_dir, results)
+    write_progress(progress, finished_at=time.time(), result=f"{resolved}/{len(records)}")
     print(
         f"[regrade] Colab {run['score']['resolved']}/{run['score']['n']} → Docker {resolved}/{len(records)}、"
         f"食い違い {run['regrade']['mismatches']}"

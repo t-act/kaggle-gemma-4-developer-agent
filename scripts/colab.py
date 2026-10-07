@@ -480,6 +480,33 @@ def _needs_regrade(exp):
     return any(r.get("regrade_resolved") is None for r in rows)
 
 
+# Docker の採点が終わってから、結果を表に残しておく時間
+REGRADE_SHOW_MINUTES = 30
+BAR_WIDTH = 12
+
+
+def _bar(done, total):
+    if not total:
+        return " " * BAR_WIDTH
+    filled = round(BAR_WIDTH * done / total)
+    return "█" * filled + "░" * (BAR_WIDTH - filled)
+
+
+def _regrades(now):
+    """scripts/regrade.py が書く進み具合のうち、採点中か、終わって間もないもの。"""
+    out = []
+    for path in sorted(STATUS_DIR.glob("regrade-*.json")):
+        st = json.loads(path.read_text())
+        ended = st.get("finished_at")
+        if ended is not None and now - ended > REGRADE_SHOW_MINUTES * 60:
+            continue
+        # 途中で止まった採点（例外や中断）は、更新が止まってから同じ時間で表から外す
+        if ended is None and now - st["updated_at"] > REGRADE_SHOW_MINUTES * 60:
+            continue
+        out.append(st)
+    return out
+
+
 def status_cmd(args):
     paths = sorted(STATUS_DIR.glob("status*.json"))
     if not paths:
@@ -500,8 +527,16 @@ def status_cmd(args):
             head += f"（{len(active)} 台で約 {rate} CU/時 → 約 {balance / rate:.1f} 時間）"
     print(head)
 
-    if active:
-        cols = [("実験", 10, False), ("状態", 14, False), ("進捗", 7, True), ("経過", 8, True), ("残り", 10, True)]
+    regrades = _regrades(now)
+    cols = [
+        ("実験", 10, False),
+        ("状態", 14, False),
+        ("", BAR_WIDTH + 2, False),
+        ("進捗", 7, True),
+        ("経過", 8, True),
+        ("残り", 10, True),
+    ]
+    if active or regrades:
         print("\n" + "".join(_pad(t, w, r) for t, w, r in cols))
         for st in sorted(active, key=lambda x: x["started_at"]):
             # script（LoRA の確認など）は実験を持たないので、セッション名を出す
@@ -522,15 +557,29 @@ def status_cmd(args):
                 eta = f"約{minutes(left)}" if left > 0 else f"超過{minutes(-left)}"
             else:
                 eta = f"約{minutes(prog[3])}" if prog and prog[3] is not None else "-"
-            row = [exp, state, done, elapsed, eta]
+            bar = _bar(prog[0], prog[1]) if prog else _bar(0, 0)
+            row = [exp, state, bar, done, elapsed, eta]
             print("".join(_pad(v, w, r) for v, (_, w, r) in zip(row, cols, strict=True)))
             stale = (now - st["updated_at"]) / 60
             if stale > STALE_MINUTES:
                 print(f"  ⚠ {st['session']} の記録が {stale:.0f} 分更新されていない。colab sessions で確かめる")
 
+    for st in sorted(regrades, key=lambda x: x["started_at"]):
+        done, total = st["done"], st["total"]
+        if st.get("finished_at") is not None:
+            state, elapsed, eta = f"Docker 完了 {st['result']}", minutes(st["finished_at"] - st["started_at"]), "-"
+            done = total
+        else:
+            spent = now - st["started_at"]
+            state, elapsed = "Docker 採点", minutes(spent)
+            eta = f"約{minutes(spent / done * (total - done))}" if done else "-"
+        row = [st["exp"], state, _bar(done, total), f"{done}/{total}", elapsed, eta]
+        print("".join(_pad(v, w, r) for v, (_, w, r) in zip(row, cols, strict=True)))
+
     if stopped:
         exps = [e for st in stopped for e in st["exps"]]
-        pending = [e for e in exps if _needs_regrade(e)]
+        grading = {st["exp"] for st in regrades if st.get("finished_at") is None}
+        pending = [e for e in exps if _needs_regrade(e) and e not in grading]
         line = f"\n停止済み {len(stopped)} 台"
         print(line + (f"（要 regrade: {' '.join(pending)}）" if pending else ""))
         failed = [f"{e}: {v}" for st in stopped for e, v in st["exps"].items() if not v.startswith("完了")]
