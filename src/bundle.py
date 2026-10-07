@@ -209,7 +209,7 @@ def projected_scorer_hours(eval_config):
     return minutes / 60
 
 
-def static_check(agent_dir):
+def static_check(agent_dir, allow_over_12h=False):
     """採点側の制約と、このリポジトリの方針に照らして agent/ を検査し、(errors, warnings) を返す。"""
     from swegemma.config import ALLOWED_SUBMISSION_EXTENSIONS, MAX_SUBMISSION_SIZE_BYTES
 
@@ -237,7 +237,8 @@ def static_check(agent_dir):
     else:
         hours = projected_scorer_hours(eval_config)
         if hours > SCORER_TIME_LIMIT_HOURS:
-            errors.append(
+            # 見積もりは全タスクが上限まで使う最悪の場合。多くのタスクが早く終わる予算を人間が承知で出すときだけ警告に下げる
+            (warnings if allow_over_12h else errors).append(
                 f"予算を使い切ると採点に約 {hours:.1f} 時間かかり、12 時間を超える。"
                 "超えると提出全体がエラーになるため、max_time_minutes を減らす"
             )

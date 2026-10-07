@@ -19,6 +19,11 @@ def main():
         description="agent/ を検査し、採点側と同じ手順で compile し、submission.zip を作る"
     )
     parser.add_argument("--exp", required=True)
+    parser.add_argument(
+        "--allow-over-12h",
+        action="store_true",
+        help="全タスクが上限まで使う見積もりが 12 時間を超えても止めない（人間が承知のうえで出すときだけ）",
+    )
     args = parser.parse_args()
 
     exp_dir = EXPERIMENTS_DIR / args.exp
@@ -26,7 +31,7 @@ def main():
     if not agent_dir.is_dir():
         sys.exit(f"{agent_dir} がない")
 
-    errors, warnings = static_check(agent_dir)
+    errors, warnings = static_check(agent_dir, allow_over_12h=args.allow_over_12h)
     for w in warnings:
         print(f"[WARN]  {w}")
     if errors:
