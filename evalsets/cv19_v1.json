@@ -1,0 +1,32 @@
+{
+  "id": "cv19",
+  "version": 1,
+  "harness_version": "wheelhouse-2026-09-30",
+  "controls": [
+    "docker-overlay"
+  ],
+  "seed": 0,
+  "instance_ids": [
+    "fastapi_14258",
+    "fastapi_14372",
+    "fastapi_15589",
+    "rich_2725",
+    "rich_3006",
+    "rich_3043",
+    "rich_3063",
+    "rich_3105",
+    "rich_3278",
+    "rich_3470",
+    "rich_3471",
+    "rich_3480",
+    "rich_3506",
+    "rich_3518",
+    "rich_3521",
+    "rich_3718",
+    "rich_3882",
+    "rich_4075",
+    "rich_4077"
+  ],
+  "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+  "notes": "施策の差を測る CV（2026-10-09、人間の判断）。LB の点数の水準は合わない。1 つの設定を同じ VM で 3 回続けて回し、同じタスクでの勝ち負けで比べる。ときどき解ける 15 件（dev30 の LoRA を除く 41 run で 0<解決率<1 の 11 件、holdout を expA017・exp024 で 1 回ずつ回して片方だけ解けた 4 件）、見張り 2 件（holdout で 2 回とも解けた fastapi_14372・rich_3518）、届きそうな問題 2 件（一度も解けないが正しいファイルを開く fastapi_14258・rich_3470）。STaR 用に train51 と救った 13 件は入れない"
+}
