@@ -91,10 +91,9 @@ tbody tr:last-child td { border-bottom: 0; }
 .bar i { position: absolute; top: -2px; height: 10px; border-left: 1px solid var(--muted); border-right: 1px solid var(--muted); }
 .matrix td, .matrix th { padding: 4px 6px; font-size: 12px; text-align: center; }
 .matrix th.iid, .matrix td.iid { text-align: left; font-family: var(--font-mono); white-space: nowrap; }
-.cell { width: 26px; height: 18px; border-radius: 3px; margin: 0 auto; }
-.cell.none { background: var(--surface-soft); border: 1px solid var(--hairline); }
-.cell.some { background: rgba(var(--cell-on), 0.35); }
-.cell.all { background: rgb(var(--cell-on)); }
+.runs { display: flex; gap: 2px; justify-content: center; }
+.cell { width: 12px; height: 16px; border-radius: 2px; background: var(--surface-soft); border: 1px solid var(--hairline); }
+.cell.ok { background: rgb(var(--cell-on)); border-color: rgb(var(--cell-on)); }
 .matrix td.iid, .matrix th.iid { position: sticky; left: 0; background: var(--canvas); z-index: 1; }
 .matrix thead th.iid { background: var(--surface-card); }
 .matrix tfoot td { font: 600 12px var(--font-mono); border-top: 1px solid var(--hairline); }
@@ -162,7 +161,7 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .findings li { margin: 2px 0; }
 .card .table-wrap { border: 0; border-radius: 0; }
 @media (max-width: 720px) { .card-head { grid-template-columns: 1fr 1fr; } .card-head .title { grid-column: 1 / -1; grid-row: 2; white-space: normal; } .list-head { display: none; } .card-grid { grid-template-columns: 1fr; } }
-@media (max-width: 720px) { .tiles { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .tiles { grid-template-columns: 1fr; } main { padding: var(--s-lg) 16px; } h1 { font-size: 22px; } .matrix td, .matrix th { padding: 3px 4px; } .matrix th.mono { font-size: 11px; } }
 .cause td, .cause th { padding: 5px 8px; font-size: 13px; text-align: center; white-space: nowrap; }
 .cause td.l, .cause th.l { text-align: left; }
 .cause tr.solved td { color: var(--muted-soft); }
@@ -173,7 +172,7 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 .counts a { color: var(--ink); }
 .counts .delta { font-size: 11px; margin-left: 4px; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
-.small-multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: var(--s-sm); margin-top: var(--s-md); }
+.small-multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: var(--s-sm); margin-top: var(--s-md); }
 .sm { background: var(--surface-soft); border-radius: var(--r-lg); padding: var(--s-sm) var(--s-sm) 4px; }
 .sm h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--body-strong); display: flex; justify-content: space-between; gap: 8px; }
 .sm h3 span { font-weight: 400; color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
@@ -404,13 +403,12 @@ function renderMatrix() {
   pick.querySelectorAll("button").forEach(b => b.onclick = () => { sel.has(b.dataset.id) ? sel.delete(b.dataset.id) : sel.add(b.dataset.id); renderMatrix(); });
   const cols = all.filter(e => sel.has(e.exp_id));
   if (!cols.length) { table.innerHTML = '<tr><td class="empty-note">実験を選ぶと表が出る</td></tr>'; return; }
-  // per_instance は run を通した解決率なので、run 数を掛けて回数に戻す
-  const hit = (e, id) => { const v = e.schemes[current].per_instance[id]; return v == null ? null : [Math.round(v * e.schemes[current].n_runs), e.schemes[current].n_runs]; };
+  const hit = (e, id) => { const v = e.schemes[current].per_instance[id]; if (v == null) return null; const r = e.schemes[current].per_run[id]; return [r.filter(Boolean).length, r.length, r]; };
   const ids = [...new Set(cols.flatMap(e => Object.keys(e.schemes[current].per_instance)))];
   const tot = Object.fromEntries(ids.map(id => { const xs = cols.map(e => hit(e, id)).filter(Boolean); return [id, [xs.reduce((a, x) => a + x[0], 0), xs.reduce((a, x) => a + x[1], 0)]]; }));
   ids.sort((a, b) => tot[b][0] / tot[b][1] - tot[a][0] / tot[a][1] || a.localeCompare(b));
   const cell = h => h == null ? '<td class="dim">·</td>'
-    : `<td><div class="cell ${h[0] === 0 ? "none" : h[0] === h[1] ? "all" : "some"}" title="${h[0]}/${h[1]}"></div></td>`;
+    : `<td><div class="runs">${h[2].map((ok, i) => `<div class="cell${ok ? " ok" : ""}" title="${i + 1} 回目: ${ok ? "解決" : "未解決"}"></div>`).join("")}</div></td>`;
   const head = `<thead><tr><th class="iid">タスク</th>${cols.map(e => `<th class="mono"><a href="#exp-${esc(e.exp_id)}" data-jump="${esc(e.exp_id)}">${esc(e.exp_id)}</a></th>`).join("")}<th class="total">計</th></tr></thead>`;
   const body = ids.map(id => `<tr><td class="iid">${esc(id)}</td>${cols.map(e => cell(hit(e, id))).join("")}<td class="total num">${tot[id][0]}/${tot[id][1]}</td></tr>`).join("");
   const foot = `<tfoot><tr><td class="iid">合計</td>${cols.map(e => `<td>${e.schemes[current].resolved}/${e.schemes[current].n}</td>`).join("")}<td class="total"></td></tr></tfoot>`;

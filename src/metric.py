@@ -53,6 +53,8 @@ def scheme_summaries(exp_dir, results):
             "rate": resolved / n,
             "ci": [low, high],
             "per_instance": {iid: sum(o.get(iid, False) for o in g["outcomes"]) / len(g["outcomes"]) for iid in ids},
+            # run_ids と同じ順。ダッシュボードでどの回に解けたかを見せる
+            "per_run": {iid: [bool(o.get(iid, False)) for o in g["outcomes"]] for iid in ids},
         }
     return summaries
 
