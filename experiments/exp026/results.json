@@ -207,6 +207,90 @@
         ]
       },
       "error": null
+    },
+    {
+      "run_id": "cv19_v1-colab-r3",
+      "status": "done",
+      "started_at": "2026-10-09T09:55:08+00:00",
+      "finished_at": "2026-10-09T10:20:10+00:00",
+      "wall_time_sec": 1502.3,
+      "git_hash": "1df0001",
+      "bundle_sha256": "8b1d70891c64469f838b5453473ef502658473f1f9d07dd3165bd879b2ebe22e",
+      "evalset": {
+        "id": "cv19",
+        "version": 1,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 206.1
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 409,
+        "llm_calls": 466,
+        "total_tokens": 0,
+        "agent_seconds_mean": 180.8,
+        "decode_tok_s": 95.3
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 9,
+        "n": 19,
+        "rate": 0.47368421052631576,
+        "graded_at": "2026-10-09T19:23:51+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3063",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882",
+          "rich_4077"
+        ]
+      },
+      "error": null
     }
   ],
   "lb": {
@@ -214,5 +298,5 @@
     "private": null,
     "submitted_at": null
   },
-  "conclusion": ""
+  "conclusion": "cv19 で 3 回の Docker 再採点は 10・8・9（平均 9.0）で、親 expA017（8・9・10、平均 9.0）と同じ。タスクごとに 4 勝 4 敗でぶれの範囲。効いていない指示（skill、再現を先に、150 行で読む、メモ）と graph の道具を消し、禁止の形に書き直しても解決は下がらなかった。プロンプトは約 860 語から約 550 語に縮み、後の施策の土台にできる"
 }
