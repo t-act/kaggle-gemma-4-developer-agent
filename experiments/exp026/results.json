@@ -1,0 +1,218 @@
+{
+  "exp_id": "exp026",
+  "origin": "human",
+  "parent": "expA017",
+  "created_at": "2026-10-09T07:55:02+00:00",
+  "hypothesis": "expA017 のプロンプトのうち、skill（呼ばれるのは約 10%）、再現を先にする（守られたのは 10%、編集前の実験のやりすぎにつながる例がある）、150 行で読む（守られない）、メモ（13〜27%）は効いていない。これらと graph の道具を消し、残す指示を守られやすい禁止の形に書き直しても、解決数は下がらない（同じかそれ以上）。今後の施策を足す土台を軽くする",
+  "changes": "prompts/system.md を約 860 語から約 550 語にした。消したもの: skill を最初に使う節、再現を先にしてトレースバックから場所を決める手順、150 行を 1 回で読む指示、メモの節。残した指示（時間の見積もり方、timeout 20、issue の名前から grep、同じ検索を繰り返さない、tests を見ない、最小の修正、テストファイルの編集の禁止、1 回だけ確かめる、/tmp に置く、提出）は、Do not / Never の禁止の形に書き直した。agent.yaml から skill（skills/swe-tools）と graph の 3 つの道具を外した。予算と生成の設定は expA017 のまま。整理と禁止化を同時に変えたので、効果は切り分けられない",
+  "tags": [
+    "prompt",
+    "cleanup",
+    "prohibition"
+  ],
+  "agent": {
+    "bundle_sha256": "8b1d70891c64469f838b5453473ef502658473f1f9d07dd3165bd879b2ebe22e",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 40,
+      "max_time_minutes": 4.5,
+      "max_turns": 50
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 1024,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "cv19_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-09T07:55:02+00:00",
+      "finished_at": "2026-10-09T08:18:53+00:00",
+      "wall_time_sec": 1430.3,
+      "git_hash": "5e5b1c9",
+      "bundle_sha256": "8b1d70891c64469f838b5453473ef502658473f1f9d07dd3165bd879b2ebe22e",
+      "evalset": {
+        "id": "cv19",
+        "version": 1,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 230.1
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 402,
+        "llm_calls": 450,
+        "total_tokens": 0,
+        "agent_seconds_mean": 166.1,
+        "decode_tok_s": 115.3
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 10,
+        "n": 19,
+        "rate": 0.5263157894736842,
+        "graded_at": "2026-10-09T18:32:32+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "fastapi_15589",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3278",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    },
+    {
+      "run_id": "cv19_v1-colab-r2",
+      "status": "done",
+      "started_at": "2026-10-09T08:55:47+00:00",
+      "finished_at": "2026-10-09T09:19:38+00:00",
+      "wall_time_sec": 1431.0,
+      "git_hash": "5e5b1c9-dirty",
+      "bundle_sha256": "8b1d70891c64469f838b5453473ef502658473f1f9d07dd3165bd879b2ebe22e",
+      "evalset": {
+        "id": "cv19",
+        "version": 1,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 63.9
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 434,
+        "llm_calls": 519,
+        "total_tokens": 0,
+        "agent_seconds_mean": 191.8,
+        "decode_tok_s": 113.6
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 8,
+        "n": 19,
+        "rate": 0.42105263157894735,
+        "graded_at": "2026-10-09T18:35:14+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3470",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": ""
+}
