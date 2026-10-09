@@ -91,7 +91,14 @@ tbody tr:last-child td { border-bottom: 0; }
 .bar i { position: absolute; top: -2px; height: 10px; border-left: 1px solid var(--muted); border-right: 1px solid var(--muted); }
 .matrix td, .matrix th { padding: 4px 6px; font-size: 12px; text-align: center; }
 .matrix th.iid, .matrix td.iid { text-align: left; font-family: var(--font-mono); white-space: nowrap; }
-.cell { width: 26px; height: 18px; border-radius: 3px; margin: 0 auto; border: 1px solid var(--hairline); }
+.cell { min-width: 34px; padding: 1px 4px; border-radius: 3px; margin: 0 auto; border: 1px solid var(--hairline); font: 12px/16px var(--font-mono); color: var(--body-strong); }
+.cell.zero { color: var(--muted-soft); }
+.matrix td.iid, .matrix th.iid { position: sticky; left: 0; background: var(--canvas); z-index: 1; }
+.matrix thead th.iid { background: var(--surface-card); }
+.matrix tfoot td { font: 600 12px var(--font-mono); border-top: 1px solid var(--hairline); }
+.matrix td.total, .matrix th.total { border-left: 1px solid var(--hairline); }
+#matrixPick { margin: 0 0 var(--s-sm); }
+#matrixPick .chip { padding: 4px 9px; font-size: 12px; }
 .empty-note { padding: var(--s-lg); color: var(--muted); }
 .knob-group th { background: var(--surface-soft); color: var(--muted); font-size: 12px; text-align: left; }
 .knobs td { font-size: 13px; }
@@ -194,7 +201,10 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
   <div id="cards"></div>
 </section>
 <section>
-  <details><summary>タスク別の解決</summary><div class="table-wrap"><table class="matrix" id="matrix"></table></div></details>
+  <h2>タスク別の解決</h2>
+  <div class="caption">セルは「解けた回数/run 数」。行は選んだ実験を通して解けた率の高い順。実験を押すと列に足し引きする（既定は直近 8 実験）。</div>
+  <div class="filters" id="matrixPick" role="group" aria-label="表に出す実験"></div>
+  <div class="table-wrap"><table class="matrix" id="matrix"></table></div>
 </section>
 <section>
   <h2>派生</h2>
@@ -380,18 +390,30 @@ function renderCards() {
   box.querySelectorAll("h4 a[data-jump]").forEach(a => a.onclick = ev => { ev.preventDefault(); jumpTo(a.dataset.jump); });
 }
 
+// 列が 40 を超えると読めないため、出す実験を選ばせる。選択は評価条件ごとに保つ
+const matrixSel = {};
+const MATRIX_DEFAULT = 8;
 function renderMatrix() {
-  const table = document.getElementById("matrix");
-  const cols = exps.filter(e => e.schemes[current]);
-  if (!cols.length) { table.innerHTML = '<tr><td class="empty-note">この条件の run はまだない</td></tr>'; return; }
-  const ids = [...new Set(cols.flatMap(e => Object.keys(e.schemes[current].per_instance)))].sort();
-  const head = `<thead><tr><th class="iid">タスク</th>${cols.map(e => `<th class="mono"><a href="#exp-${esc(e.exp_id)}" data-jump="${esc(e.exp_id)}">${esc(e.exp_id)}</a></th>`).join("")}</tr></thead>`;
-  const body = ids.map(id => `<tr><td class="iid">${esc(id)}</td>${cols.map(e => {
-    const v = e.schemes[current].per_instance[id];
-    if (v == null) return '<td class="dim">·</td>';
-    return `<td><div class="cell" title="${pct(v)}" style="background:rgba(var(--cell-on),${0.1 + 0.9 * v})"></div></td>`;
-  }).join("")}</tr>`).join("");
-  table.innerHTML = head + `<tbody>${body}</tbody>`;
+  const table = document.getElementById("matrix"), pick = document.getElementById("matrixPick");
+  const all = exps.filter(e => e.schemes[current]);
+  if (!all.length) { pick.innerHTML = ""; table.innerHTML = '<tr><td class="empty-note">この条件の run はまだない</td></tr>'; return; }
+  const byRan = [...all].sort((a, b) => new Date(b.schemes[current].ran_at) - new Date(a.schemes[current].ran_at));
+  const sel = matrixSel[current] ??= new Set(byRan.slice(0, MATRIX_DEFAULT).map(e => e.exp_id));
+  pick.innerHTML = byRan.map(e => `<button class="chip mono" aria-pressed="${sel.has(e.exp_id)}" data-id="${esc(e.exp_id)}">${esc(e.exp_id)}</button>`).join("");
+  pick.querySelectorAll("button").forEach(b => b.onclick = () => { sel.has(b.dataset.id) ? sel.delete(b.dataset.id) : sel.add(b.dataset.id); renderMatrix(); });
+  const cols = all.filter(e => sel.has(e.exp_id));
+  if (!cols.length) { table.innerHTML = '<tr><td class="empty-note">実験を選ぶと表が出る</td></tr>'; return; }
+  // per_instance は run を通した解決率なので、run 数を掛けて回数に戻す
+  const hit = (e, id) => { const v = e.schemes[current].per_instance[id]; return v == null ? null : [Math.round(v * e.schemes[current].n_runs), e.schemes[current].n_runs]; };
+  const ids = [...new Set(cols.flatMap(e => Object.keys(e.schemes[current].per_instance)))];
+  const tot = Object.fromEntries(ids.map(id => { const xs = cols.map(e => hit(e, id)).filter(Boolean); return [id, [xs.reduce((a, x) => a + x[0], 0), xs.reduce((a, x) => a + x[1], 0)]]; }));
+  ids.sort((a, b) => tot[b][0] / tot[b][1] - tot[a][0] / tot[a][1] || a.localeCompare(b));
+  const cell = h => h == null ? '<td class="dim">·</td>'
+    : `<td><div class="cell${h[0] ? "" : " zero"}" style="background:rgba(var(--cell-on),${h[0] ? 0.12 + 0.43 * h[0] / h[1] : 0})">${h[0]}/${h[1]}</div></td>`;
+  const head = `<thead><tr><th class="iid">タスク</th>${cols.map(e => `<th class="mono"><a href="#exp-${esc(e.exp_id)}" data-jump="${esc(e.exp_id)}">${esc(e.exp_id)}</a></th>`).join("")}<th class="total">計</th></tr></thead>`;
+  const body = ids.map(id => `<tr><td class="iid">${esc(id)}</td>${cols.map(e => cell(hit(e, id))).join("")}<td class="total num">${tot[id][0]}/${tot[id][1]}</td></tr>`).join("");
+  const foot = `<tfoot><tr><td class="iid">合計</td>${cols.map(e => `<td>${e.schemes[current].resolved}/${e.schemes[current].n}</td>`).join("")}<td class="total"></td></tr></tfoot>`;
+  table.innerHTML = head + `<tbody>${body}</tbody>` + foot;
   table.querySelectorAll("a[data-jump]").forEach(a => a.onclick = ev => { ev.preventDefault(); jumpTo(a.dataset.jump); });
 }
 
