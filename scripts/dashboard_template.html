@@ -91,8 +91,10 @@ tbody tr:last-child td { border-bottom: 0; }
 .bar i { position: absolute; top: -2px; height: 10px; border-left: 1px solid var(--muted); border-right: 1px solid var(--muted); }
 .matrix td, .matrix th { padding: 4px 6px; font-size: 12px; text-align: center; }
 .matrix th.iid, .matrix td.iid { text-align: left; font-family: var(--font-mono); white-space: nowrap; }
-.cell { min-width: 34px; padding: 1px 4px; border-radius: 3px; margin: 0 auto; border: 1px solid var(--hairline); font: 12px/16px var(--font-mono); color: var(--body-strong); }
-.cell.zero { color: var(--muted-soft); }
+.cell { width: 26px; height: 18px; border-radius: 3px; margin: 0 auto; }
+.cell.none { background: var(--surface-soft); border: 1px solid var(--hairline); }
+.cell.some { background: rgba(var(--cell-on), 0.35); }
+.cell.all { background: rgb(var(--cell-on)); }
 .matrix td.iid, .matrix th.iid { position: sticky; left: 0; background: var(--canvas); z-index: 1; }
 .matrix thead th.iid { background: var(--surface-card); }
 .matrix tfoot td { font: 600 12px var(--font-mono); border-top: 1px solid var(--hairline); }
@@ -202,7 +204,6 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 </section>
 <section>
   <h2>タスク別の解決</h2>
-  <div class="caption">セルは「解けた回数/run 数」。行は選んだ実験を通して解けた率の高い順。実験を押すと列に足し引きする（既定は直近 8 実験）。</div>
   <div class="filters" id="matrixPick" role="group" aria-label="表に出す実験"></div>
   <div class="table-wrap"><table class="matrix" id="matrix"></table></div>
 </section>
@@ -217,7 +218,6 @@ details pre { margin: 0; padding: 12px; font: 12px/1.5 var(--font-mono); white-s
 </section>
 <section id="runAnalysis">
   <h2>タスク別の失敗の原因</h2>
-  <div class="caption">選んだ run のタスクを、終わり方と未解決の原因で数える。灰色は親の実験の最新の run。棒に乗せるとタスク名が出る。原因の判定は trace からの機械的なもので、1 タスクに複数つくことがある。</div>
   <div class="filters"><label class="caption" for="runSelect">run</label><select id="runSelect" class="run-select"></select></div>
   <div class="cause-charts">
     <div><h3>終わり方</h3><div class="chart-box bar-box"><canvas id="endChart"></canvas></div></div>
@@ -235,7 +235,8 @@ const byId = Object.fromEntries(exps.map(e => [e.exp_id, e]));
 // smoke は疎通の確認用で比較に使わないため、表示しない
 const schemes = [...new Set(exps.flatMap(e => Object.keys(e.schemes)))].filter(x => !x.startsWith("smoke") && !x.endsWith("|c1")).sort();
 const count = x => exps.filter(e => e.schemes[x]).length;
-let current = schemes.reduce((a, x) => (a === null || count(x) > count(a) ? x : a), null);
+// 比較の主は cv19 の並列 3。ない場合は run の多い条件にする
+let current = schemes.find(x => x.startsWith("cv19_v1:") && x.endsWith("|c3")) ?? schemes.reduce((a, x) => (a === null || count(x) > count(a) ? x : a), null);
 const pct = x => (x * 100).toFixed(1) + "%";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const fmt = v => typeof v === "object" && v !== null ? JSON.stringify(v) : String(v);
@@ -409,7 +410,7 @@ function renderMatrix() {
   const tot = Object.fromEntries(ids.map(id => { const xs = cols.map(e => hit(e, id)).filter(Boolean); return [id, [xs.reduce((a, x) => a + x[0], 0), xs.reduce((a, x) => a + x[1], 0)]]; }));
   ids.sort((a, b) => tot[b][0] / tot[b][1] - tot[a][0] / tot[a][1] || a.localeCompare(b));
   const cell = h => h == null ? '<td class="dim">·</td>'
-    : `<td><div class="cell${h[0] ? "" : " zero"}" style="background:rgba(var(--cell-on),${h[0] ? 0.12 + 0.43 * h[0] / h[1] : 0})">${h[0]}/${h[1]}</div></td>`;
+    : `<td><div class="cell ${h[0] === 0 ? "none" : h[0] === h[1] ? "all" : "some"}" title="${h[0]}/${h[1]}"></div></td>`;
   const head = `<thead><tr><th class="iid">タスク</th>${cols.map(e => `<th class="mono"><a href="#exp-${esc(e.exp_id)}" data-jump="${esc(e.exp_id)}">${esc(e.exp_id)}</a></th>`).join("")}<th class="total">計</th></tr></thead>`;
   const body = ids.map(id => `<tr><td class="iid">${esc(id)}</td>${cols.map(e => cell(hit(e, id))).join("")}<td class="total num">${tot[id][0]}/${tot[id][1]}</td></tr>`).join("");
   const foot = `<tfoot><tr><td class="iid">合計</td>${cols.map(e => `<td>${e.schemes[current].resolved}/${e.schemes[current].n}</td>`).join("")}<td class="total"></td></tr></tfoot>`;
