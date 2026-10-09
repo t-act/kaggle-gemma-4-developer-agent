@@ -15,6 +15,7 @@
 - 約 120 タスクを 1 つずつ順に処理し、全体で 12 時間（サンドボックスの準備を含み、パッチの検証を除く）。超えると提出全体がエラーになる。「未完了を 0 点にする」修正は予定と言われたままで、入ったかは不明（D743063）。パッチの検証は約 2 時間で 12 時間に含まない（D743663）
 - 採点環境: 4×L4、vLLM 0.19.1（ホストのパッチ入り）、`max_model_len` 32768、`gpu_memory_utilization` 0.80、gemma4 の tool / reasoning parser、思考は既定で on
 - 提出: Kaggle ノートブックが `/kaggle/working/submission.zip` を出力する code competition。1 日 1 回（UTC の日付で区切る）、最終選択は 2 つ。失敗した提出も枠を消費する（D744807）
+- 採点中の提出の上限（2026-10-09 の運営の告知 D747519）: 前の提出が採点中のあいだは次を出せない。出そうとすると `CreateSubmission` が 400 Bad Request を返し、枠は消費しない。L4 の待ち行列が混んでいて、採点の開始まで 1 日以上かかることがある。締め切りは 2026-12-02 23:59（UTC）
 - eval_config: 採点は `evaluation.{timeout_seconds, max_tool_calls, max_time_minutes, max_turns}` だけを読む。既定は無制限なので 4 つとも書く。`timeout_seconds` は採点時の pytest の制限時間にも使われる。タスクごとに持ち時間を変える手段はない
 
 ### ハーネスの仕組み（swegemma 0.2.7・adk-submission 0.2.12 のコードで確認）
