@@ -211,6 +211,258 @@
         ]
       },
       "error": null
+    },
+    {
+      "run_id": "cv19_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-08T23:24:58+00:00",
+      "finished_at": "2026-10-08T23:50:40+00:00",
+      "wall_time_sec": 1541.2,
+      "git_hash": "10e1a8f",
+      "bundle_sha256": "ed4720e8cb42e95f1fffc63ea2d27b4b7e5d44c4953229a4705054e367a773f2",
+      "evalset": {
+        "id": "cv19",
+        "version": 1,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 196.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 482,
+        "llm_calls": 523,
+        "total_tokens": 0,
+        "agent_seconds_mean": 186.1,
+        "decode_tok_s": 110.4
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 8,
+        "n": 19,
+        "rate": 0.42105263157894735,
+        "graded_at": "2026-10-09T09:42:29+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "rich_2725",
+          "rich_3006",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882",
+          "rich_4075",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    },
+    {
+      "run_id": "cv19_v1-colab-r2",
+      "status": "done",
+      "started_at": "2026-10-08T23:50:59+00:00",
+      "finished_at": "2026-10-09T00:14:07+00:00",
+      "wall_time_sec": 1387.6,
+      "git_hash": "10e1a8f-dirty",
+      "bundle_sha256": "ed4720e8cb42e95f1fffc63ea2d27b4b7e5d44c4953229a4705054e367a773f2",
+      "evalset": {
+        "id": "cv19",
+        "version": 1,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 71.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 482,
+        "llm_calls": 536,
+        "total_tokens": 0,
+        "agent_seconds_mean": 184.8,
+        "decode_tok_s": 110.2
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 9,
+        "n": 19,
+        "rate": 0.47368421052631576,
+        "graded_at": "2026-10-09T09:45:45+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "fastapi_15589",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    },
+    {
+      "run_id": "cv19_v1-colab-r3",
+      "status": "done",
+      "started_at": "2026-10-09T00:14:33+00:00",
+      "finished_at": "2026-10-09T00:38:37+00:00",
+      "wall_time_sec": 1443.4,
+      "git_hash": "10e1a8f-dirty",
+      "bundle_sha256": "ed4720e8cb42e95f1fffc63ea2d27b4b7e5d44c4953229a4705054e367a773f2",
+      "evalset": {
+        "id": "cv19",
+        "version": 1,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 64.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 470,
+        "llm_calls": 517,
+        "total_tokens": 0,
+        "agent_seconds_mean": 195.4,
+        "decode_tok_s": 104.4
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 10,
+        "n": 19,
+        "rate": 0.5263157894736842,
+        "graded_at": "2026-10-09T09:48:26+09:00",
+        "mismatches": [
+          "fastapi_15589",
+          "rich_2725",
+          "rich_3006",
+          "rich_3278",
+          "rich_3480",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882",
+          "rich_4075",
+          "rich_4077"
+        ]
+      },
+      "error": null
     }
   ],
   "lb": {
