@@ -1,0 +1,7 @@
+origin: human
+parent: exp027
+title: 似た関数に合わせる（exp027）と、確かめを先に固定する（exp028）を合わせる
+category: 直し方と確認
+hypothesis: "exp027（似た関数に合わせる）と exp028（確かめを先に固定する）は、どちらも親 exp026 より解決が増えた（平均 9.0 → 10.0、10.33）。前者は直す場所と直し方の流儀、後者は直したかの確かめに効く別の段なので、合わせれば両方の効き目が足し合わさり、cv19 の平均が 10.33 を超える"
+changes: "exp027 の prompts/system.md の「## 3. Verify once」を exp028 と同じ「## 3. Verify with a fixed check」に置き換えた: 編集の前に issue の振る舞いの assert を書いて 1 回走らせ、失敗することを確かめる。編集の後は同じ確かめを変えずに走らせ、通ることを確かめる。ほかは exp027 のまま（exp026 に exp027 と exp028 の変更を両方入れた形）"
+tags: [prompt, fix, convention, verify, prohibition]
