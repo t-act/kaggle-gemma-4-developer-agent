@@ -209,6 +209,92 @@
         ]
       },
       "error": null
+    },
+    {
+      "run_id": "cv19_v1-colab-r3",
+      "status": "done",
+      "started_at": "2026-10-10T10:59:45+00:00",
+      "finished_at": "2026-10-10T11:23:59+00:00",
+      "wall_time_sec": 1453.6,
+      "git_hash": "c4938e4",
+      "bundle_sha256": "93ba0a49829222b6ab651c5dc3ae0d55130171d75714f6c64955373f652cadbc",
+      "evalset": {
+        "id": "cv19",
+        "version": 1,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 40,
+          "max_time_minutes": 4.5,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 214.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 387,
+        "llm_calls": 439,
+        "total_tokens": 0,
+        "agent_seconds_mean": 168.7,
+        "decode_tok_s": 109.2
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 11,
+        "n": 19,
+        "rate": 0.5789473684210527,
+        "graded_at": "2026-10-10T20:27:31+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3470",
+          "rich_3480",
+          "rich_3506",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882",
+          "rich_4075"
+        ]
+      },
+      "error": null
     }
   ],
   "lb": {
@@ -216,5 +302,5 @@
     "private": null,
     "submitted_at": null
   },
-  "conclusion": "cv19 で 2 回（3 回目は移動中の接続切れで失敗）の Docker 再採点は 11・9（平均 10.0）。親 exp031（平均 9.33）とは、解決率に 0.5 以上の差があるタスクで 2 勝 2 敗、exp028（平均 10.33）とは 1 勝 1 敗。壊れた edit_file（old_string が引用符などで崩れる）は 1 run あたり 3.1 回→0.68 回（177 回/57 run → 26 回/38 run）に減り、起きた run の割合も 28%→18% に下がった。rich_3278 は 0/3→1/2。2 回だけなので解決の差は判断できない"
+  "conclusion": "cv19 で 3 回の Docker 再採点は 11・9・11（平均 10.33、3 回目は接続切れで 1 度失敗し回し直した）。親 exp031（平均 9.33）にタスクごとに 4 勝 2 敗（rich_3506 0→2、rich_3278 0→1 など）、exp028（平均 10.33）とは 3 勝 3 敗で同じ。壊れた edit_file（old_string が引用符などで崩れる）は 1 run あたり 3.1 回→0.82 回（177 回/57 run → 47 回/57 run）に減った。崩れを防ぐと exp031 の落ち込みが戻り、exp028 と並んだ"
 }
