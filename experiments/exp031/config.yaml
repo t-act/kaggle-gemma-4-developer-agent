@@ -3,5 +3,5 @@ parent: exp028
 title: プロンプトを書き直す（禁止は冒頭の 5 つ、手順は番号つき、失敗時の分岐を足す）
 category: エージェントの構成
 hypothesis: "exp028 のプロンプトには、指示どうしの矛盾（tests/ を見るなと対象のテストを走らせてよい、issue にない名前を探すなと定義を追う必要）、失敗時の分岐の欠け（edit_file の失敗、patch_size 0、import の失敗）、約 30 回の禁止の繰り返しがあり、手順が埋もれている。禁止を冒頭の 5 つにまとめ、手順を番号つきの肯定形にし、分岐を足せば、編集に届く回が増えて解決が増える"
-changes: "prompts/system.md を全面的に書き直した（人間の指示、レビューの指摘を反映）。禁止は Rules の 5 つ（timeout 20 と cd /workspace、テストと設定を触らない、/tmp に write_file を使わず run_command で作る、issue の名前・文言・例外の型に合わせる、patch_size > 0 で終える）。手順は 5 段（issue の名前で探し定義と呼び出し元だけ追う、/tmp/check.py で失敗を確かめ 2 回再現できなければ編集へ、edit_file の失敗は読み直して再試行、同じ確かめを 1 回、patch_size 0 なら編集して再提出）。Budget は時間の目安（write_file を外す）、考え込まない、回数を数え 20 回で編集・25 回で提出、budget_warning で編集に移る"
+changes: "prompts/system.md を全面的に書き直した（人間の指示、レビューの指摘を反映）。禁止は Rules の 5 つ（timeout 20 と cd /workspace、テストと設定を触らない、/tmp に write_file を使わず run_command で作る、issue の名前・文言・例外の型に合わせる、patch_size > 0 で終える）。手順は 5 段（issue の名前で探し定義と呼び出し元だけ追う、/tmp/check.py で失敗を確かめ（AssertionError か issue にある例外で落ちること。ほかのエラーなら確かめを直す）、2 回再現できなければ編集へ、edit_file の失敗は読み直して再試行、同じ確かめを 1 回、patch_size 0 なら編集して再提出）。Budget は時間の目安（write_file を外す）、考え込まない、回数を数え 20 回で編集・25 回で提出、budget_warning で編集に移る"
 tags: [prompt, rewrite, verify, budget]
