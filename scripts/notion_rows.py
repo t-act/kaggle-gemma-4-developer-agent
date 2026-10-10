@@ -31,6 +31,16 @@ def result_text(summaries):
     return " / ".join(parts)
 
 
+def rates_by_evalset(summaries):
+    # 比較に使う並列 3 の run だけを評価セットごとの解決率にする。smoke3 は配線の確認用なので除く
+    rates = {}
+    for scheme, s in summaries.items():
+        evalset = scheme.split("|")[0].split(":")[0].removesuffix("_v1")
+        if scheme.endswith("|c3") and evalset != "smoke3":
+            rates[evalset] = round(s["rate"], 4)
+    return rates
+
+
 def vs_parent_text(summaries, parent_summaries):
     parts = []
     for scheme, s in summaries.items():
@@ -53,7 +63,8 @@ def main():
         config = yaml.safe_load((d / CONFIG_FILE).read_text()) or {}
         if (d / "results.json").exists():
             results = json.loads((d / "results.json").read_text())
-            summaries = scheme_summaries(d, results)
+            # Colab の subprocess 採点は単独では使わない（CLAUDE.md の実験のルール 5）ので、Docker の再採点だけを写す
+            summaries = {k: v for k, v in scheme_summaries(d, results).items() if v["graded_by"] == "regrade"}
         else:
             # まだ一度も回していない実験は config.yaml だけを持つ
             results = {**config, "exp_id": d.name, "created_at": "", "conclusion": "", "lb": {"public": None}}
@@ -78,6 +89,7 @@ def main():
                 "変更点": results["changes"],
                 "所見": results["conclusion"] or "",
                 "結果": result_text(summaries),
+                **rates_by_evalset(summaries),
                 "親との比較": vs_parent_text(summaries, parent[2]) if parent else "",
                 "LB": lb,
             }
