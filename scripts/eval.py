@@ -1,4 +1,5 @@
 import argparse
+import os
 import platform
 import sys
 
@@ -41,6 +42,9 @@ def main():
     args = parser.parse_args()
 
     exp_dir = EXPERIMENTS_DIR / args.exp
+    # infoaug の評価セットは問題文を差し替えた版でしか意味がない。元の問題文で回すと cv19 の結果と区別できなくなる
+    if args.evalset.startswith("infoaug") and not os.environ.get("G4DA_TASKS_PATH"):
+        sys.exit(f"{args.evalset} は G4DA_TASKS_PATH で問題文を差し替えて回す")
     if not exp_dir.is_dir():
         sys.exit(f"{exp_dir} がない")
     sandbox = args.sandbox or ("docker" if platform.system() == "Darwin" else "subprocess")

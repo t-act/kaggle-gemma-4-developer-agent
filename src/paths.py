@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 COMPETITION = "gemma-4-developer-agent"
@@ -16,7 +17,8 @@ MODELS_DIR = PROJECT_ROOT / "models"
 DASHBOARD_PATH = PROJECT_ROOT / "dashboard" / "index.html"
 
 # 競技データの展開先。Kaggle のデータ一覧と同じ相対パスで置く
-TASKS_PATH = DATA_DIR / "tasks.jsonl"
+# 診断の評価（問題文に情報を足した版など）だけ、G4DA_TASKS_PATH で問題文のファイルを差し替える。比べる評価では使わない
+TASKS_PATH = Path(os.environ["G4DA_TASKS_PATH"]) if os.environ.get("G4DA_TASKS_PATH") else DATA_DIR / "tasks.jsonl"
 SNAPSHOTS_DIR = DATA_DIR / "snapshots"
 GRAPHS_DIR = DATA_DIR / "graphs"
 EMBEDDINGS_DIR = DATA_DIR / "embeddings"

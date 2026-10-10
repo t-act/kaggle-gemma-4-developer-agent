@@ -1,0 +1,21 @@
+{
+  "id": "infoaug8",
+  "version": 1,
+  "harness_version": "wheelhouse-2026-09-30",
+  "controls": [
+    "docker-overlay"
+  ],
+  "seed": 0,
+  "instance_ids": [
+    "rich_3063",
+    "rich_3470",
+    "rich_3471",
+    "rich_3480",
+    "rich_3506",
+    "rich_3521",
+    "rich_4075",
+    "rich_4077"
+  ],
+  "sha256": "39a4d7f39890e574ee7ddf30559903b6e8b140d05abc9f1eb0bb98ffa2adea2b",
+  "notes": "診断用（2026-10-10、人間の判断）。仮説「issue の本文に情報があれば解ける」の検証。cv19 のうち本文がタイトルとリンクだけの 8 件について、リンク先の GitHub の issue（タイトルと本文、最大 4000 字）を問題文の末尾に足した data/tasks_infoaug8.jsonl で回す（G4DA_TASKS_PATH で差し替える）。元の問題文での結果は cv19 の run を使う。LB には使えない（採点の環境はオフライン）"
+}

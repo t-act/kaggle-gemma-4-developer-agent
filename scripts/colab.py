@@ -285,8 +285,13 @@ def evaluate(args):
     for f in sorted(p for p in adapters_dir.rglob("*") if p.is_file()) if adapters_dir.is_dir() else []:
         rel = f.relative_to(PROJECT_ROOT)
         upload_large(f, f"{REMOTE_REPO}/{rel}", args.session)
+    env = ""
+    if getattr(args, "tasks_file", None):
+        # 問題文を差し替えたファイルは競技データ由来で gitignore にあるため、git bundle と別に送る
+        upload_large(PROJECT_ROOT / args.tasks_file, f"{REMOTE_REPO}/{args.tasks_file}", args.session)
+        env = f"G4DA_TASKS_PATH={shlex.quote(f'{REMOTE_REPO}/{args.tasks_file}')} "
     start_background(
-        f"cd {REMOTE_REPO} && uv run --no-sync python scripts/eval.py {flags}", "/content/eval.log", args.session
+        f"cd {REMOTE_REPO} && {env}uv run --no-sync python scripts/eval.py {flags}", "/content/eval.log", args.session
     )
     total = len(load_evalset(args.evalset)["instance_ids"])
     progress = eval_progress(args.exp, total, args.session)
@@ -616,6 +621,7 @@ def main():
     p.add_argument("--kv-cache-dtype")
     p.add_argument("--timeout-minutes", type=int, default=240)
     p.add_argument("--concurrency", type=int, default=1)
+    p.add_argument("--tasks-file", help="問題文を差し替えた tasks.jsonl（リポジトリの根からのパス）。診断の評価だけで使う")
     sub.add_parser("down")
     p = sub.add_parser("run", help="up、setup、eval を続けて行い、最後に必ず down する")
     p.add_argument("--gpu", choices=GPU_PREFERENCE)
@@ -630,6 +636,7 @@ def main():
     p.add_argument("--time-scale", type=float, default=1.0)
     p.add_argument("--kv-cache-dtype")
     p.add_argument("--timeout-minutes", type=int, default=240)
+    p.add_argument("--tasks-file", help="問題文を差し替えた tasks.jsonl（リポジトリの根からのパス）。診断の評価だけで使う")
     p = sub.add_parser("script", help="up、setup、スクリプト 1 本、出力の回収を行い、最後に必ず down する")
     p.add_argument("--gpu", choices=GPU_PREFERENCE)
     p.add_argument("--script", required=True, help="リポジトリの根からのパス。例: scripts/lora_probe.py")
