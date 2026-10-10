@@ -1,0 +1,7 @@
+origin: human
+parent: exp031
+title: edit_file の old_string に引用符などを含めない
+category: 直し方と確認
+hypothesis: "edit_file の old_string に引用符・バックスラッシュ・(? が入ると道具の呼び出しの解釈が崩れ、ハーネスが「old_string がない」と返す。exp031 ではこれが 177 回（16 run）起き、1 run で中央値 4 回・約 23 秒を使っていた。同じタスクで比べると、崩れた run は約 0.2 問ずつ解決を落としていた（rich_3278 は崩れた 18 回で 4 回、崩れない 6 回で 6 回解決）。old_string をそれらを含まない 1〜2 行にさせ、崩れたら別の行で呼び直させれば、崩れが減って解決が増える"
+changes: "exp031 の prompts/system.md の Step 3 に足した: old_string は引用符（\" と '）、バックスラッシュ、(? などの正規表現の文字を含まない 1〜2 行にする（道具の呼び出しが壊れるため）。edit_file が必須の引数（old_string）がないと返したら、それらの文字のせいなので、それらを含まない近くの別の行で呼び直す。ほかの理由の失敗は従来どおり読み直して再試行する。ほかは exp031 のまま"
+tags: [prompt, edit, tool-call]
