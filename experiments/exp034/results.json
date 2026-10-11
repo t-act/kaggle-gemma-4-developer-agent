@@ -1,0 +1,307 @@
+{
+  "exp_id": "exp034",
+  "origin": "human",
+  "parent": "exp028",
+  "created_at": "2026-10-11T14:25:24+00:00",
+  "hypothesis": "タイトルだけの issue で解けないのは、何が正しい振る舞いかの手がかりをモデルが自分で集めないから。指示で集めさせると守られない（exp033 の症状の候補は 0/27）か、読む量が増えて遅れる。SequentialAgent の前段で skill のスクリプトを 1 回走らせ、候補のファイル・名前の定義・その名前を使う既存のテスト・隣の関数を集め、output_key で solver の指示文に最初から差し込めば、読む回数を増やさずに症状を掴め、解決が増える。あわせて、編集を robust-edit（run_command 経由の SEARCH/REPLACE）にして edit_file の崩れをなくし、テストの編集がパッチに入らないようにする",
+  "changes": "人間の判断で 2 点を同時に入れた。1) agent.yaml を SequentialAgent にし、前段 setup（robust-edit の準備と issue-context の gather.py を呼び、gather の出力をそのまま答える。output_key: setup_context、温度 0、出力の上限 3072）と、解く段 solver（exp028 の設定）を並べた。solver の prompts/system.md の冒頭に「## Context from the setup step」と {setup_context?} を足した。issue-context は自作の skill で、issue の語で候補のファイル（語が多く当たる順に 5 件）、その名前を使う既存のテスト（4 件）、定義の本体（2 件、各 25 行）と隣の関数の 1 行目と docstring を、2500 字以内で出す。2) robust-edit（Kaggle のデータセット magicsword001/robust-edit、Apache 2.0、議論 747923）を skills/robust-edit に写し、solver の「## 2」の編集の指示を、python3 .git/agent/edit.py の SEARCH/REPLACE に差し替えた（edit_file は道具の一覧に残す）。前段で setup_protect_tests.py を走らせ、テストと設定のファイルを skip-worktree にする。予算は前段の分（呼び出し 2 回と写しの時間）だけ足し、4.5 分・40 回 → 5.0 分・42 回にした（solver の持ち分を exp028 とそろえるため。12 時間の見積もりは 12.1 時間で、人間の許可を得て --allow-over-12h で通す）",
+  "tags": [
+    "structure",
+    "sequential",
+    "skill",
+    "context",
+    "robust-edit",
+    "title-only"
+  ],
+  "agent": {
+    "bundle_sha256": "712e5eb87c31ca042c1d52dba75794ec090dee5da785bb9e421f94e384202773",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 42,
+      "max_time_minutes": 5.0,
+      "max_turns": 50
+    },
+    "sampling": {},
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 3,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "configs/setup_sampling.yaml",
+      "eval_config.yaml",
+      "prompts/setup.md",
+      "prompts/system.md",
+      "skills/issue-context/SKILL.md",
+      "skills/issue-context/scripts/gather.py",
+      "skills/robust-edit/LICENSE.txt",
+      "skills/robust-edit/SKILL.md",
+      "skills/robust-edit/scripts/edit_tool.py",
+      "skills/robust-edit/scripts/setup.py",
+      "skills/robust-edit/scripts/setup_protect_tests.py",
+      "sub_agents/setup.yaml",
+      "sub_agents/solver.yaml"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "cv19_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-11T14:25:24+00:00",
+      "finished_at": "2026-10-11T14:53:49+00:00",
+      "wall_time_sec": 1704.6,
+      "git_hash": "9d3097c",
+      "bundle_sha256": "712e5eb87c31ca042c1d52dba75794ec090dee5da785bb9e421f94e384202773",
+      "evalset": {
+        "id": "cv19",
+        "version": 1,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 42,
+          "max_time_minutes": 5.0,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 200.1
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 533,
+        "llm_calls": 600,
+        "total_tokens": 0,
+        "agent_seconds_mean": 214.0,
+        "decode_tok_s": 113.7
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 7,
+        "n": 19,
+        "rate": 0.3684210526315789,
+        "graded_at": "2026-10-12T00:48:59+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3518",
+          "rich_3718",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    },
+    {
+      "run_id": "cv19_v1-colab-r2",
+      "status": "done",
+      "started_at": "2026-10-11T14:54:49+00:00",
+      "finished_at": "2026-10-11T15:19:40+00:00",
+      "wall_time_sec": 1490.5,
+      "git_hash": "847ea76-dirty",
+      "bundle_sha256": "712e5eb87c31ca042c1d52dba75794ec090dee5da785bb9e421f94e384202773",
+      "evalset": {
+        "id": "cv19",
+        "version": 1,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 42,
+          "max_time_minutes": 5.0,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 70.9
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 373,
+        "llm_calls": 409,
+        "total_tokens": 0,
+        "agent_seconds_mean": 215.2,
+        "decode_tok_s": 85.8
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 9,
+        "n": 19,
+        "rate": 0.47368421052631576,
+        "graded_at": "2026-10-12T00:51:22+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3063",
+          "rich_3480",
+          "rich_3518",
+          "rich_3718",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    },
+    {
+      "run_id": "cv19_v1-colab-r3",
+      "status": "done",
+      "started_at": "2026-10-11T15:21:02+00:00",
+      "finished_at": "2026-10-11T15:45:55+00:00",
+      "wall_time_sec": 1492.1,
+      "git_hash": "847ea76-dirty",
+      "bundle_sha256": "712e5eb87c31ca042c1d52dba75794ec090dee5da785bb9e421f94e384202773",
+      "evalset": {
+        "id": "cv19",
+        "version": 1,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 42,
+          "max_time_minutes": 5.0,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 62.9
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 486,
+        "llm_calls": 514,
+        "total_tokens": 0,
+        "agent_seconds_mean": 217.2,
+        "decode_tok_s": 99.1
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 10,
+        "n": 19,
+        "rate": 0.5263157894736842,
+        "graded_at": "2026-10-12T00:53:56+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3063",
+          "rich_3278",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "cv19 で 3 回の Docker 再採点は 7・9・10（合計 26、平均 8.67）で、親 exp028（合計 31）にタスクごとに 3 勝 4 敗。前段（setup）が 2 回の skill の呼び出しで止まらず、そのまま issue を解きに行った回が 57 回中 22 回あり（最大 41 回呼んだ）、うち 15 回は solver が一度も走らなかった。前段が止まった 35 回の解決は 18（exp028 の同じタスクの期待値 16.3）、暴走した 22 回は 8（同 14.7）で、落ち込みはほぼ暴走による。前段は 2 つの skill を 1 回の応答で並べて呼び、出力を見てから解き始めていた。前段の答えは中央値 183 字で、手がかり（最大 2500 字）を写さず要約していたため、output_key での受け渡しは働いていない（solver の履歴には道具の出力が入る）。前段が止まった回の solver の最初の呼び出しは中央値 21 秒。時間切れは 10→17、空のパッチは 15→24 に増えた。タイトルだけの 9 タスクは 6/27（exp028 は 7/27）、本文ありは 20/30（24/30）"
+}
