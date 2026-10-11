@@ -489,7 +489,7 @@ def _rounds(st):
     """
     if "rounds" in st:
         return st["round"], st["rounds"]
-    ps = subprocess.run(["ps", "-ax", "-o", "command="], capture_output=True, text=True).stdout
+    ps = subprocess.run(["ps", "-ax", "-o", "command="], capture_output=True, text=True, check=False).stdout
     line = next((x for x in ps.splitlines() if f"--session {st['session']} run" in x), "")
     m = re.search(r"--exp ((?:\S+ )+?)--", line)
     if not m:
