@@ -1,0 +1,138 @@
+{
+  "exp_id": "exp035",
+  "origin": "human",
+  "parent": "exp034",
+  "created_at": "2026-10-11T16:08:39+00:00",
+  "hypothesis": "exp034 の落ち込みは、前段（setup）が 2 つの skill の出力を見たあと指示を破って issue を解き続けたこと（57 回中 22 回、15 回は solver が走らなかった）による。前段が止まった 35 回は exp028 の期待値より少し多く解けていた（18 と 16.3）。robust-edit の作者の形（呼び出し 1 回と DONE）では前段が 48 回中 47 回止まった。前段の呼び出しを 1 回にまとめ、答えを DONE だけにすれば、暴走が止まり、手がかりの効き目だけが残って exp028 より解決が増える",
+  "changes": "exp034 から 2 点を変えた（人間の判断）。1) robust-edit の準備（setup_protect_tests.py とその依存）と gather.py を 1 つの skill（skills/agent-setup）にまとめ、run_all.py の 1 回の呼び出しで両方を走らせる。前段の指示は「run_all.py を 1 回呼び、DONE とだけ答える。出力にバグが見えても、読まない・走らせない・編集しない・提出しない」にした。前段の出力の上限は 3072→2048。2) output_key（setup_context）をやめ、solver の指示文の「## Context from the setup step」を「この会話の前のほうにある run_skill_script の出力を最初に読む」に変えた（solver の履歴には前段の道具の出力が入ることを exp034 で確かめた）。予算は exp034 と同じ 5.0 分・42 回",
+  "tags": [
+    "structure",
+    "sequential",
+    "skill",
+    "context",
+    "robust-edit",
+    "title-only"
+  ],
+  "agent": {
+    "bundle_sha256": "9325c956114cbe6aeab5994f72206713b50259b95521dd3f7d2ab859c4594ecd",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 42,
+      "max_time_minutes": 5.0,
+      "max_turns": 50
+    },
+    "sampling": {},
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 3,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "configs/setup_sampling.yaml",
+      "eval_config.yaml",
+      "prompts/setup.md",
+      "prompts/system.md",
+      "skills/agent-setup/LICENSE.txt",
+      "skills/agent-setup/SKILL.md",
+      "skills/agent-setup/scripts/edit_tool.py",
+      "skills/agent-setup/scripts/gather.py",
+      "skills/agent-setup/scripts/run_all.py",
+      "skills/agent-setup/scripts/setup.py",
+      "skills/agent-setup/scripts/setup_protect_tests.py",
+      "sub_agents/setup.yaml",
+      "sub_agents/solver.yaml"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "cv19_v1-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-11T16:08:39+00:00",
+      "finished_at": "2026-10-11T16:33:24+00:00",
+      "wall_time_sec": 1485.2,
+      "git_hash": "bafe233",
+      "bundle_sha256": "9325c956114cbe6aeab5994f72206713b50259b95521dd3f7d2ab859c4594ecd",
+      "evalset": {
+        "id": "cv19",
+        "version": 1,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 42,
+          "max_time_minutes": 5.0,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 181.0
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-09-30",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.7",
+          "adk-submission": "0.2.12",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 461,
+        "llm_calls": 517,
+        "total_tokens": 0,
+        "agent_seconds_mean": 194.3,
+        "decode_tok_s": 113.7
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 7,
+        "n": 19,
+        "rate": 0.3684210526315789,
+        "graded_at": "2026-10-12T01:36:52+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "rich_3006",
+          "rich_3043",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "cv19 で 1 回だけ回した（人間の指示で 1 回で止めた）。Docker 再採点は 7/19（exp028 の同じタスクの期待値 10.3）。前段の呼び出しを 1 回にまとめても、前段が 1 回で止まったのは 19 回中 11 回で、8 回は解き続けた（最大 30 回）。solver が走ったのは 15 回。タイトルだけの 9 タスクは 1/9、本文ありの 10 タスクは 6/10。時間切れ 5、空のパッチ 8。前段の応答が出力の上限で切れた回はなかった。前段に手がかりを見せたままでは暴走は止まらない"
+}
