@@ -93,7 +93,8 @@ def page(exp_dir, experiments):
         lines.append(f"## 親（{parent}）からの変更")
         lines.append(fence(diff, "diff") if diff else "agent/ は親と同じ")
     if any(has_inner_fence(t) for t in files.values()):
-        lines.append(f"表示の都合で、ファイルの中の \\`\\`\\` を {INNER_FENCE} に置き換えている")
+        # 注記に ` を書くと（\ で逃がしても）Notion が後続の見出しまで 1 つの段落にまとめるため、言葉で書く
+        lines.append(f"表示の都合で、ファイルの中の 3 連のバッククォートを {INNER_FENCE} に置き換えている")
     lines.append("## ファイル")
     rest = other_files(agent_dir)
     if rest:
