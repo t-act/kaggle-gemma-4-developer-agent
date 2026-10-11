@@ -329,8 +329,10 @@ def run(args):
             f"G4 を確保した。トークンを送る: colab upload -s {args.session} ~/.kaggle/access_token {TOKEN_PATH}",
         )
         setup(args)
-        for exp in exps:
+        for i, exp in enumerate(exps):
             args.exp = exp
+            # 同じ実験を続けて回すと exps の辞書では区別できないため、何回目かを別に残す
+            write_status(round=i + 1, rounds=len(exps), round_started_at=time.time(), done=0)
             try:
                 evaluate(args)
                 run_record = json.loads((EXPERIMENTS_DIR / exp / RESULTS_FILE).read_text())["runs"][-1]
@@ -476,6 +478,50 @@ def _past_wall_seconds(evalset):
     return walls[len(walls) // 2] if walls else None
 
 
+# Mac の Docker での採点し直しは 1 run あたり約 3 分（cv19、2026-10-09〜11 の実測）
+REGRADE_MINUTES_PER_RUN = 3
+
+
+def _rounds(st):
+    """(何回目, 全部で何回)。run を複数回続けて回すときだけ意味がある。
+
+    round を書く前の版で始めた run は、実行中のコマンドの --exp の数と、results.json に増えた run の数から割り出す。
+    """
+    if "rounds" in st:
+        return st["round"], st["rounds"]
+    ps = subprocess.run(["ps", "-ax", "-o", "command="], capture_output=True, text=True).stdout
+    line = next((x for x in ps.splitlines() if f"--session {st['session']} run" in x), "")
+    m = re.search(r"--exp ((?:\S+ )+?)--", line)
+    if not m:
+        return None
+    exps = m.group(1).split()
+    if len(exps) < 2:
+        return None
+    path = EXPERIMENTS_DIR / exps[0] / RESULTS_FILE
+    started = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(st["started_at"]))
+    finished = sum(
+        1
+        for r in (json.loads(path.read_text())["runs"] if path.exists() else [])
+        if r["started_at"][:19] >= started and r["status"] in ("done", "failed")
+    )
+    return min(finished + 1, len(exps)), len(exps)
+
+
+def _overall(st, prog, now):
+    """続けて回す run 全体の (済んだタスク, 全タスク, 経過秒, 残り秒)。残りには Mac での採点し直しを含める。"""
+    rounds = _rounds(st)
+    if not rounds or not prog:
+        return None
+    k, n = rounds
+    done, total, elapsed, eta = prog
+    per_round = _past_wall_seconds(st["evalset"]) or (elapsed / done * total if done else None)
+    if per_round is None:
+        return None
+    left_now = max(per_round - elapsed, 0) if eta is None or _past_wall_seconds(st["evalset"]) else eta
+    left = left_now + (n - k) * per_round + n * REGRADE_MINUTES_PER_RUN * 60
+    return (k - 1) * total + done, n * total, now - st["started_at"], left, k, n
+
+
 def _needs_regrade(exp):
     path = EXPERIMENTS_DIR / exp / RECORDS_DIR
     files = sorted(path.glob("*.jsonl"), key=lambda p: p.stat().st_mtime)
@@ -554,6 +600,9 @@ def status_cmd(args):
                 "eval": "評価中",
                 "script": "スクリプト",
             }.get(st["phase"], st["phase"])
+            rounds = _rounds(st) if st["phase"] == "eval" else None
+            if rounds:
+                state += f" {rounds[0]}/{rounds[1]}回目"
             done = f"{prog[0]}/{prog[1]}" if prog else "-"
             elapsed = minutes(prog[2]) if prog else minutes(now - st["started_at"])
             past = _past_wall_seconds(st["evalset"]) if prog else None
@@ -565,6 +614,14 @@ def status_cmd(args):
             bar = _bar(prog[0], prog[1]) if prog else _bar(0, 0)
             row = [exp, state, bar, done, elapsed, eta]
             print("".join(_pad(v, w, r) for v, (_, w, r) in zip(row, cols, strict=True)))
+            overall = _overall(st, prog, now)
+            if overall:
+                d, t, spent, left, k, n = overall
+                end = time.strftime("%H:%M", time.localtime(now + left))
+                print(
+                    f"  全体 {_bar(d, t)} {k}/{n} 回目、{d}/{t} タスク、経過 {minutes(spent)}、"
+                    f"残り約 {minutes(left)}（採点し直しを含む）、終わる見込み {end}"
+                )
             stale = (now - st["updated_at"]) / 60
             if stale > STALE_MINUTES:
                 print(f"  ⚠ {st['session']} の記録が {stale:.0f} 分更新されていない。colab sessions で確かめる")
