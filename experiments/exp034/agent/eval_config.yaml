@@ -1,8 +1,8 @@
 # 採点は約 120 タスクを逐次に処理し、全体で 12 時間を超えると提出全体がエラーになる。
-# sample_submission の 1 分・10 回では何も直せないため使わない。サンドボックスの準備（1 タスク 1 分前後）を見込み、
-# エージェントの時間を 4.5 分に収める。timeout_seconds は採点時の pytest の制限時間にも使われるため 180 秒にする
+# exp028 の 4.5 分・40 回に、前段（skill の呼び出し 2 回と、手がかりの写しに 15〜40 秒）の分だけ足して、solver の持ち分を exp028 とそろえる。
+# 全タスクが使い切ると 12.1 時間の見積もりになるが、人間が承知のうえで --allow-over-12h で通す（2026-10-11）。8 分の exp023 も 12 時間以内に採点が終わった
 evaluation:
   timeout_seconds: 180
-  max_tool_calls: 40
-  max_time_minutes: 4.5
+  max_tool_calls: 42
+  max_time_minutes: 5.0
   max_turns: 50
