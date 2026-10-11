@@ -1,0 +1,7 @@
+origin: human
+parent: exp034
+title: 前段の呼び出しを 1 回にまとめ、DONE だけを答えさせる
+category: エージェントの構成
+hypothesis: "exp034 の落ち込みは、前段（setup）が 2 つの skill の出力を見たあと指示を破って issue を解き続けたこと（57 回中 22 回、15 回は solver が走らなかった）による。前段が止まった 35 回は exp028 の期待値より少し多く解けていた（18 と 16.3）。robust-edit の作者の形（呼び出し 1 回と DONE）では前段が 48 回中 47 回止まった。前段の呼び出しを 1 回にまとめ、答えを DONE だけにすれば、暴走が止まり、手がかりの効き目だけが残って exp028 より解決が増える"
+changes: "exp034 から 2 点を変えた（人間の判断）。1) robust-edit の準備（setup_protect_tests.py とその依存）と gather.py を 1 つの skill（skills/agent-setup）にまとめ、run_all.py の 1 回の呼び出しで両方を走らせる。前段の指示は「run_all.py を 1 回呼び、DONE とだけ答える。出力にバグが見えても、読まない・走らせない・編集しない・提出しない」にした。前段の出力の上限は 3072→2048。2) output_key（setup_context）をやめ、solver の指示文の「## Context from the setup step」を「この会話の前のほうにある run_skill_script の出力を最初に読む」に変えた（solver の履歴には前段の道具の出力が入ることを exp034 で確かめた）。予算は exp034 と同じ 5.0 分・42 回"
+tags: [structure, sequential, skill, context, robust-edit, title-only]
