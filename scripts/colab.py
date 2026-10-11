@@ -453,6 +453,17 @@ def _progress(st):
     return int(done), int(total), int(elapsed) * 60, int(eta) * 60 if eta else None
 
 
+def _progress_line(label, done, total, spent, left):
+    """「この回」「全体」の行。数字は半角なので桁をそろえれば、行どうしで列がそろう。"""
+    if left is None:
+        rest = "残り 不明"
+    elif left >= 0:
+        rest = f"残り約 {left / 60:3.0f} 分"
+    else:
+        rest = f"超過   {-left / 60:3.0f} 分"
+    return f"  {_pad(label, 8)}{_bar(done, total)}  {done:>3}/{total:<3}  経過 {spent / 60:3.0f} 分  {rest}"
+
+
 def _pad(text, width, right=False):
     """全角を 2 桁と数えて揃える。端末では和文が 2 桁を占め、str の幅指定では列がずれるため。"""
     w = sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in text)
@@ -570,83 +581,61 @@ def status_cmd(args):
         (stopped if st["phase"] == "stopped" else active).append(st)
 
     balance = cu_balance()
-    head = f"評価中 {len(active)} 台"
-    if balance is not None:
-        rate = len(active) * G4_CU_PER_HOUR
-        head += f" ・ CU 残高 {balance:.1f}"
-        if rate:
-            head += f"（{len(active)} 台で約 {rate} CU/時 → 約 {balance / rate:.1f} 時間）"
-    print(head)
+    print(f"CU 残高 {balance:.1f}" if balance is not None else "CU 残高 不明")
+    rate = len(active) * G4_CU_PER_HOUR
+    if rate and balance is not None:
+        print(f"  評価中 {len(active)} 台・約 {rate:.0f} CU/時（このままだと約 {balance / rate:.1f} 時間で尽きる）")
 
-    regrades = _regrades(now)
-    cols = [
-        ("実験", 10, False),
-        ("状態", 18, False),
-        ("", BAR_WIDTH + 2, False),
-        ("進捗", 7, True),
-        ("経過", 8, True),
-        ("残り", 10, True),
-    ]
-    if active or regrades:
-        print("\n" + "".join(_pad(t, w, r) for t, w, r in cols))
-        for st in sorted(active, key=lambda x: x["started_at"]):
-            # script（LoRA の確認など）は実験を持たないので、セッション名を出す
-            exp = st.get("current") or next(iter(st["exps"]), None) or st.get("session", "script")
-            prog = _progress(st) if st["phase"] == "eval" else None
-            state = {
-                "up": "確保中",
-                "token": "トークン待ち",
-                "setup": "セットアップ",
-                "eval": "評価中",
-                "script": "スクリプト",
-            }.get(st["phase"], st["phase"])
-            rounds = _rounds(st) if st["phase"] == "eval" else None
-            if rounds:
-                state += f" {rounds[0]}/{rounds[1]}回目"
-            done = f"{prog[0]}/{prog[1]}" if prog else "-"
-            elapsed = minutes(prog[2]) if prog else minutes(now - st["started_at"])
-            past = _past_wall_seconds(st["evalset"]) if prog else None
-            if past is not None:
-                left = past - prog[2]
-                eta = f"約{minutes(left)}" if left > 0 else f"超過{minutes(-left)}"
-            else:
-                eta = f"約{minutes(prog[3])}" if prog and prog[3] is not None else "-"
-            bar = _bar(prog[0], prog[1]) if prog else _bar(0, 0)
-            row = [exp, state, bar, done, elapsed, eta]
-            print("".join(_pad(v, w, r) for v, (_, w, r) in zip(row, cols, strict=True)))
+    # 表の形にすると、全角とブロック文字の幅が端末ごとに違って列がずれる。実験ごとに行を分けて縦に並べる
+    for st in sorted(active, key=lambda x: x["started_at"]):
+        # script（LoRA の確認など）は実験を持たないので、セッション名を出す
+        exp = st.get("current") or next(iter(st["exps"]), None) or st.get("session", "script")
+        prog = _progress(st) if st["phase"] == "eval" else None
+        state = {
+            "up": "確保中",
+            "token": "トークン待ち",
+            "setup": "セットアップ",
+            "eval": "評価中",
+            "script": "スクリプト",
+        }.get(st["phase"], st["phase"])
+        rounds = _rounds(st) if st["phase"] == "eval" else None
+        print(f"\n{exp}  {state}" + (f"（{rounds[0]}/{rounds[1]} 回目）" if rounds else ""))
+        if not prog:
+            print(f"  経過 {minutes(now - st['started_at'])}")
+        else:
+            done, total, spent, eta = prog
+            past = _past_wall_seconds(st["evalset"])
+            left = past - spent if past is not None else eta
+            print(_progress_line("この回", done, total, spent, left))
             overall = _overall(st, prog, now)
             if overall:
-                d, t, spent, left, k, n = overall
-                end = time.strftime("%H:%M", time.localtime(now + left))
-                print(
-                    f"  全体 {_bar(d, t)} {k}/{n} 回目、{d}/{t} タスク、経過 {minutes(spent)}、"
-                    f"残り約 {minutes(left)}（採点し直しを含む）、終わる見込み {end}"
-                )
-            stale = (now - st["updated_at"]) / 60
-            if stale > STALE_MINUTES:
-                print(f"  ⚠ {st['session']} の記録が {stale:.0f} 分更新されていない。colab sessions で確かめる")
+                d, t, spent_all, left_all, _, _ = overall
+                print(_progress_line("全体", d, t, spent_all, left_all))
+                end = time.strftime("%H:%M", time.localtime(now + left_all))
+                print(f"  {_pad('', 8)}採点し直しを含めて、終わる見込みは {end}")
+        stale = (now - st["updated_at"]) / 60
+        if stale > STALE_MINUTES:
+            print(f"  ⚠ 記録が {stale:.0f} 分更新されていない。colab sessions で確かめる")
 
-    for st in sorted(regrades, key=lambda x: x["started_at"]):
+    for st in sorted(_regrades(now), key=lambda x: x["started_at"]):
         done, total = st["done"], st["total"]
         if st.get("finished_at") is not None:
-            state, elapsed, eta = f"Docker 完了 {st['result']}", minutes(st["finished_at"] - st["started_at"]), "-"
-            done = total
-        else:
-            spent = now - st["started_at"]
-            state, elapsed = "Docker 採点", minutes(spent)
-            eta = f"約{minutes(spent / done * (total - done))}" if done else "-"
-        row = [st["exp"], state, _bar(done, total), f"{done}/{total}", elapsed, eta]
-        print("".join(_pad(v, w, r) for v, (_, w, r) in zip(row, cols, strict=True)))
+            print(f"\n{st['exp']}  Docker で採点し直し 完了 {st['result']}")
+            continue
+        spent = now - st["started_at"]
+        print(f"\n{st['exp']}  Docker で採点し直し")
+        print(_progress_line("この回", done, total, spent, spent / done * (total - done) if done else None))
 
     if stopped:
         exps = [e for st in stopped for e in st["exps"]]
-        grading = {st["exp"] for st in regrades if st.get("finished_at") is None}
+        grading = {st["exp"] for st in _regrades(now) if st.get("finished_at") is None}
         pending = [e for e in exps if _needs_regrade(e) and e not in grading]
-        line = f"\n停止済み {len(stopped)} 台"
-        print(line + (f"（要 regrade: {' '.join(pending)}）" if pending else ""))
-        failed = [f"{e}: {v}" for st in stopped for e, v in st["exps"].items() if not v.startswith("完了")]
+        print(f"\n停止済み {len(stopped)} 台")
+        if pending:
+            print(f"  要 regrade: {' '.join(pending)}")
+        failed = [f"{e}: {v.splitlines()[0]}" for st in stopped for e, v in st["exps"].items() if not v.startswith("完了")]
         for f in failed:
-            print(f"  ⚠ {f}")
+            print(f"  ⚠ {f if len(f) <= 70 else f[:69] + '…'}")
         if args.all:
             for st in sorted(stopped, key=lambda x: x["started_at"]):
                 used = st.get("balance_start", 0) - st["balance_end"] if st.get("balance_end") is not None else None
