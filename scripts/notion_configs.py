@@ -7,6 +7,7 @@
 import argparse
 import difflib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -31,15 +32,20 @@ def other_files(agent_dir):
     return [rel for rel in bundle_files(agent_dir) if rel.startswith(("skills/", "adapters/"))]
 
 
+INNER_FENCE = "'''"
+INNER_FENCE_RE = re.compile(r"^([+\- ]?\s*)```", re.MULTILINE)
+
+
 def fence(text, lang):
-    # プロンプトに ``` を含むもの（分業の構成の報告の書式）があるため、中身より長い囲みを使う
-    longest = 3
-    for line in text.splitlines():
-        stripped = line.lstrip()
-        if stripped.startswith("```"):
-            longest = max(longest, len(stripped) - len(stripped.lstrip("`")) + 1)
-    ticks = "`" * longest
-    return f"{ticks}{lang}\n{text.rstrip()}\n{ticks}"
+    # 分業の構成のプロンプトは報告の書式を ``` で囲んでいる。Notion は 4 つ以上の ` の囲みを解釈せず
+    # コードブロックが途中で切れるため、中の ``` を ''' に置き換えて表示する（正本は repo のまま）
+    # 差分の行は先頭に +・-・空白が付くので、それを除いた位置で見る
+    body = INNER_FENCE_RE.sub(lambda m: m.group(1) + INNER_FENCE, text.rstrip())
+    return f"```{lang}\n{body}\n```"
+
+
+def has_inner_fence(text):
+    return bool(INNER_FENCE_RE.search(text))
 
 
 def indent(block):
@@ -86,6 +92,8 @@ def page(exp_dir, experiments):
         diff = diff_text(text_files(parent_dir / AGENT_DIR), files)
         lines.append(f"## 親（{parent}）からの変更")
         lines.append(fence(diff, "diff") if diff else "agent/ は親と同じ")
+    if any(has_inner_fence(t) for t in files.values()):
+        lines.append(f"表示の都合で、ファイルの中の \\`\\`\\` を {INNER_FENCE} に置き換えている")
     lines.append("## ファイル")
     rest = other_files(agent_dir)
     if rest:
@@ -112,7 +120,8 @@ def page(exp_dir, experiments):
         "LoRA": "" if adapters == "なし" else adapters,
         "プロンプト（字）": sum(len(p) for p in prompts.values()),
     }
-    return {"properties": {k: v for k, v in props.items() if v not in (None, "")}, "content": "\n".join(lines)}
+    # コードブロックの直後の行は、空行で区切らないと後続の見出しと 1 つの段落にまとめられてしまう
+    return {"properties": {k: v for k, v in props.items() if v not in (None, "")}, "content": "\n\n".join(lines)}
 
 
 def main():
