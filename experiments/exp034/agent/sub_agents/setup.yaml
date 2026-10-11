@@ -1,0 +1,20 @@
+# 前段: skill のスクリプトを 2 回呼び、手がかりの出力をそのまま答える。答えは state の setup_context に入る
+name: setup
+model: gemma-4-31b-it-qat-w4a16-ct
+description: Prepares the editor and gathers context for the issue. Does not work on the issue.
+instruction: !include ../prompts/setup.md
+# solver と同じ道具の一覧にする。持っていない道具を呼ぶと ADK が止まり、ハーネスの依頼文はすべての道具に触れているため
+tools:
+  - run_command
+  - read_file
+  - edit_file
+  - write_file
+  - get_status
+  - submit_patch
+skills:
+  - skills/robust-edit
+  - skills/issue-context
+output_key: setup_context
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+generate_content_config: !include ../configs/setup_sampling.yaml

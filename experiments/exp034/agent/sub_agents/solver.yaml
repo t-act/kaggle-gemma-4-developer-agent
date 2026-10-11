@@ -1,0 +1,18 @@
+# 解く段: exp028 の 1 体のエージェントに、前段の手がかりと robust-edit での編集を足したもの
+name: swe_baseline_agent
+model: gemma-4-31b-it-qat-w4a16-ct
+description: Resolves the issue.
+instruction: !include ../prompts/system.md
+tools:
+  - run_command
+  - read_file
+  - edit_file
+  - write_file
+  - get_status
+  - submit_patch
+skills:
+  - skills/robust-edit
+  - skills/issue-context
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+generate_content_config: !include ../configs/sampling.yaml

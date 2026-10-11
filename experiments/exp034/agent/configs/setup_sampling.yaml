@@ -1,0 +1,7 @@
+# 前段は決まった 2 回の呼び出しと写しだけなので、ぶれを抑える。写す出力（最大 2500 字）が収まる上限にする
+temperature: 0.0
+top_p: 0.95
+max_output_tokens: 3072
+thinking_config:
+  thinking_budget: 512
+  include_thoughts: true

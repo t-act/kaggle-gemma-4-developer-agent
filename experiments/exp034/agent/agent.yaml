@@ -1,0 +1,8 @@
+# 前段（setup）で編集の道具の準備と手がかり集めを済ませ、その答えを output_key で solver の指示文に差し込む。
+# 指示で「最初に X を呼べ」と頼むと 31B は 16 回中 11 回飛ばしたが、前段の段にすると 48 回中 47 回走った（議論 747923）
+name: swe_workflow
+agent_class: SequentialAgent
+description: Prepare the editor and gather issue context, then solve the issue.
+sub_agents:
+  - config_path: sub_agents/setup.yaml
+  - config_path: sub_agents/solver.yaml
