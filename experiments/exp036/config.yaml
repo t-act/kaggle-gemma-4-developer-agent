@@ -1,0 +1,7 @@
+origin: human
+parent: exp035
+title: 前段に skill の道具だけを持たせる
+category: エージェントの構成
+hypothesis: "exp034・035 では、前段（setup）が手がかりを見たあと指示を破って issue を解き続けた（exp034 で 22/57、exp035 で 8/19）。指示や呼び出しの回数では止まらなかった。swegemma 0.2.11 では、持っていない道具を呼んでもタスクは止まらずエラーが返るだけなので、前段から読む・走らせる・直す・提出する道具を外せる。前段に skill の道具だけを持たせれば、指示を破っても解き始められず、暴走が止まって solver が予算を使える。前段が止まった回の exp034 は exp028 の期待値より少し多く解けていた（18 と 16.3）ので、解決も exp028 より増える"
+changes: "exp035 の sub_agents/setup.yaml から tools（run_command・read_file・edit_file・write_file・get_status・submit_patch）を外し、skills（agent-setup）だけにした。ほかは exp035 のまま。ハーネスは wheelhouse-2026-10-09（swegemma 0.2.11）で、評価セットは cv19_v2（cv19_v1 と同じ 19 タスク）。版が違うので、exp028・034・035（cv19_v1）とはおおよその比べにとどめる"
+tags: [structure, sequential, skill, context, robust-edit, harness-0.2.11]
