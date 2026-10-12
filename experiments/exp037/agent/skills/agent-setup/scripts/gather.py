@@ -192,7 +192,8 @@ def past_commits(repo, names, title, defs):
         add(git(repo, "log", *fmt, "-S", n, "--", path), f"changed {n}")
     # タイトルの語がすべて件名や本文に入るコミット。語が多すぎて当たらなければ、隣り合う 2 語で探す
     words = [w for w in re.findall(r"[A-Za-z_]{3,}", title) if w.lower() not in STOP]
-    tries = [words] + [list(p) for p in zip(words, words[1:])] if words else []
+    # 1 語だけで探すと、どのリポジトリでも関係のないコミットが多く当たるため、2 語以上そろうときだけ探す
+    tries = [words] + [list(p) for p in zip(words, words[1:])] if len(words) >= 2 else []
     for ws in tries:
         if len(out) >= 2 * MAX_COMMITS:
             break
