@@ -15,10 +15,10 @@
 - HARNESS_VERSION を wheelhouse-2026-10-09 に上げるか。運営が 10/12 に告知と README の更新を予定している
 - hypothesis への仮説 19 件の登録（案は提示済み、「ok」待ち）
 - プロンプト以外の手段（1. 必ず通る調べ物の段、2. git の履歴を読む skill、3. 症状を掴むまで編集させない、4. LoopAgent で確かめと直し）のどれを NOTES.md の「提案」に載せるか。Claude Code の勧めは 1。2 は、タイトルだけの 9 タスクで正解パッチの行を git blame して、価値を先に測れる
-- 結果を別のエージェントにレビューさせる仕組み（やると決まった。形はまだ決めていない）
 
-進行中
-- `scripts/fetch_discussions.py` で、議論を全件 `data/discussions/` に取り込んでいる（Haiku のサブエージェント）
+始めたこと
+- 議論は `uv run python scripts/fetch_discussions.py` で `data/discussions/` に全件取り込む（2026-10-12 に 182 件）。差分だけ取り直す
+- 所見を書いたら `result-reviewer`（Opus、`.claude/agents/`）に点検させる（CLAUDE.md の規則 8）。まだ一度も使っていない
 
 人間に任せたもの
 - Notion の memo DB と試しのページ tmp-format-test の削除
