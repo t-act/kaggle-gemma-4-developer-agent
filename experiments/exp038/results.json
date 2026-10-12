@@ -1,0 +1,140 @@
+{
+  "exp_id": "exp038",
+  "origin": "human",
+  "parent": "exp036",
+  "created_at": "2026-10-12T14:47:13+00:00",
+  "hypothesis": "exp036 では、前段の構成で 1 タスクの時間が延び（exp028 の 162 秒に対し 231 秒）、時間ぎりぎりのタスク（fastapi_15589、rich_3506）が編集に届く前に時間切れになった（19 回中 6 回）。持ち時間を 8 分にすれば、時間切れが減り、exp028 の水準まで戻る",
+  "changes": "exp036 の eval_config.yaml の max_time_minutes を 5.0 から 8.0 にした（人間の指示）。呼び出しの回数（42 回）とほかは exp036 のまま。全タスクが使い切ったときの採点の見積もりは 18.1 時間で、人間の許可を得て --allow-over-12h で bundle を作る。手元の 1 回の時間の分布から採点時間を見積もり、確実に 12 時間を超える場合は提出しない（判断は Claude Code に任された）",
+  "tags": [
+    "budget",
+    "time",
+    "sequential",
+    "harness-0.2.11"
+  ],
+  "agent": {
+    "bundle_sha256": "2e6ceb17ca5f90945b8a5769288d798c8f6ba83755afed4cfcc33d37e822dc00",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 42,
+      "max_time_minutes": 8.0,
+      "max_turns": 50
+    },
+    "sampling": {},
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 3,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "configs/setup_sampling.yaml",
+      "eval_config.yaml",
+      "prompts/setup.md",
+      "prompts/system.md",
+      "skills/agent-setup/LICENSE.txt",
+      "skills/agent-setup/SKILL.md",
+      "skills/agent-setup/scripts/edit_tool.py",
+      "skills/agent-setup/scripts/gather.py",
+      "skills/agent-setup/scripts/run_all.py",
+      "skills/agent-setup/scripts/setup.py",
+      "skills/agent-setup/scripts/setup_protect_tests.py",
+      "sub_agents/setup.yaml",
+      "sub_agents/solver.yaml"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "cv19_v2-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-12T14:47:13+00:00",
+      "finished_at": "2026-10-12T15:13:46+00:00",
+      "wall_time_sec": 1592.6,
+      "git_hash": "7638db2",
+      "bundle_sha256": "2e6ceb17ca5f90945b8a5769288d798c8f6ba83755afed4cfcc33d37e822dc00",
+      "evalset": {
+        "id": "cv19",
+        "version": 2,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 42,
+          "max_time_minutes": 8.0,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 203.3
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-10-09",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.11",
+          "adk-submission": "0.2.13",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 439,
+        "llm_calls": 498,
+        "total_tokens": 0,
+        "agent_seconds_mean": 210.9,
+        "decode_tok_s": 119.4
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 11,
+        "n": 19,
+        "rate": 0.5789473684210527,
+        "graded_at": "2026-10-13T00:17:31+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "fastapi_15589",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3480",
+          "rich_3506",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "cv19_v2 で 1 回だけ回した。Docker 再採点で 11/19（exp036 は 8/19、exp028 の同じタスクの期待値 10.3、版が違うのでおおよそ）。持ち時間を 5 分から 8 分にすると、時間切れは 6→2 に減った。1 タスクの平均は 211 秒（中央値 201、最大 482）で、8 分の exp024（手元の cv19 で平均 248〜276 秒）が LB で 12 時間以内に採点が終わっていることから、12 時間に収まると判断して提出した（2026-10-12 15:18 UTC、提出 57111316、人間に判断を任された）。1 回だけの結果なので、exp036 との差がぶれかは分からない"
+}
