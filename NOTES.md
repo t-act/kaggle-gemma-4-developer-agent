@@ -16,6 +16,7 @@
 - 採点環境: 4×L4、vLLM 0.19.1（ホストのパッチ入り）、`max_model_len` 32768、`gpu_memory_utilization` 0.80、gemma4 の tool / reasoning parser、思考は既定で on
 - 提出: Kaggle ノートブックが `/kaggle/working/submission.zip` を出力する code competition。1 日 1 回（UTC の日付で区切る）、最終選択は 2 つ。失敗した提出も枠を消費する（D744807）
 - 採点側の wheelhouse（metric/gemma-4-developer-agent-wheelhouse）は 2026-10-09 14:43 UTC に更新された: swegemma 0.2.11、adk-submission 0.2.13、adk-eval-core 0.1.0、google-adk 1.36.1、vllm 0.19.1。手元の HARNESS_VERSION（wheelhouse-2026-09-30）は swegemma 0.2.7、adk-submission 0.2.12
+- swegemma 0.2.7 → 0.2.11 の差分（2026-10-12、公式の wheel を展開して確認）: 1) ToolErrorPlugin が入り、道具の実行時の例外と未登録の道具の呼び出しが、タスクを止めずにエラーとしてモデルに返る。2) 依頼文が、宣言した道具にだけ触れるようになった（read_file の制限や graph の道具の説明は、その道具を持つときだけ出る）。3) 提出のパッチと、提出しなかった編集の拾い上げの両方から、テストと設定のファイル（タスクの test_files を含む）の変更を取り除く。テストの編集で正しい修正が落ちる型がなくなる。4) skill の道具の引数（1 要素のリストなど）を直してから渡す。5) ワークスペースの木から docs・tests・examples などを除く。6) adk-submission 0.2.13 は include_thoughts が false のとき思考を取り除く。催促（nudge）の動きは変わらない
 - 採点中の提出の上限（2026-10-09 の運営の告知 D747519）: 前の提出が採点中のあいだは次を出せない。出そうとすると `CreateSubmission` が 400 Bad Request を返し、枠は消費しない。L4 の待ち行列が混んでいて、採点の開始まで 1 日以上かかることがある。締め切りは 2026-12-02 23:59（UTC）
 - eval_config: 採点は `evaluation.{timeout_seconds, max_tool_calls, max_time_minutes, max_turns}` だけを読む。既定は無制限なので 4 つとも書く。`timeout_seconds` は採点時の pytest の制限時間にも使われる。タスクごとに持ち時間を変える手段はない
 
