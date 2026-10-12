@@ -13,10 +13,8 @@ if ! command -v uv >/dev/null 2>&1; then
 	export PATH="$HOME/.local/bin:$PATH"
 fi
 
-# wheelhouse は公式のデータセットから直接取る。private データセットの wheelhouse.tar は 9/30 の版のままで、
-# 版を上げるたびに人が上げ直す手間を省くため。VM は毎回新しいので vendor/wheelhouse は空から始まる。公式が黙って更新されても気づけるよう、入れた後に pyproject の固定と照らす
 WHEELHOUSE=vendor/wheelhouse
-# 評価セットの競技データは、まとめた private データセットから 1 回で取る（scripts/make_data_dataset.sh）。
+# 評価セットの競技データと wheelhouse は、まとめた private データセットから 1 回で取る（scripts/make_data_dataset.sh）。
 # ファイルごとに取ると Kaggle API のレート制限に当たるため。取れなければ従来どおり個別に取る
 DATASET=mototact/g4da-data
 if [ ! -f data/.g4da-dataset ] && uv run --no-project --with kaggle kaggle datasets download "$DATASET" -p data/_dl --unzip; then
@@ -25,8 +23,11 @@ if [ ! -f data/.g4da-dataset ] && uv run --no-project --with kaggle kaggle datas
 	find data/_dl -name '._*' -delete
 	if [ -f data/_dl/g4da-data.tar ]; then
 		tar xf data/_dl/g4da-data.tar -C data
+		tar xf data/_dl/wheelhouse.tar -C vendor
 	else
 		cp -a data/_dl/g4da-data/. data/
+		mkdir -p "$WHEELHOUSE"
+		find data/_dl -path data/_dl/g4da-data -prune -o -name '*.whl' -exec mv {} "$WHEELHOUSE"/ \;
 	fi
 	rm -rf data/_dl
 	touch data/.g4da-dataset
@@ -35,6 +36,15 @@ if ! ls "$WHEELHOUSE"/vllm-*.whl >/dev/null 2>&1; then
 	mkdir -p "$WHEELHOUSE"
 	uv run --no-project --with kaggle kaggle datasets download metric/gemma-4-developer-agent-wheelhouse -p "$WHEELHOUSE" --unzip
 fi
+# private データセットの wheelhouse は 9/30 の版。ハーネスを上げたときは、pyproject が固定する 3 つだけを公式から 1 つずつ取って差し替える。
+# 公式の wheelhouse を丸ごと取ると 404 が返った（2026-10-12）。ほかの 38 個は 10/09 の版と名前・版が同じ
+for whl in $(grep -oE 'vendor/wheelhouse/[^"]+\.whl' pyproject.toml | xargs -n1 basename); do
+	if [ ! -f "$WHEELHOUSE/$whl" ]; then
+		name=${whl%%-*}
+		rm -f "$WHEELHOUSE/$name"-*.whl
+		uv run --no-project --with kaggle kaggle datasets download metric/gemma-4-developer-agent-wheelhouse -f "$whl" -p "$WHEELHOUSE"
+	fi
+done
 
 # Colab の既定の Python は 3.13 で google-adk 2.x が入っている。wheelhouse は cp312 のため、別の venv を作る。
 # Colab にある python3.12 は ensurepip を持たず、swegemma の subprocess サンドボックスが venv.create で落ちる。
