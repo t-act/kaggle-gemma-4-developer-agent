@@ -1,0 +1,138 @@
+{
+  "exp_id": "exp037",
+  "origin": "human",
+  "parent": "exp036",
+  "created_at": "2026-10-12T06:43:02+00:00",
+  "hypothesis": "exp036 では前段の手がかりで場所は分かっていた（タイトルだけの 9 タスクのうち 7 で正解のファイルが候補に入った）が、何が誤りか（症状と直し方）が分からず 1/9 しか解けなかった。スナップショットには修正の直前までの git の履歴が残っていて、タイトルだけのタスクの多くで、同じコードや同じ話題を前に直したコミットが見つかる（rich_3470 の capture と record の相互作用の修正、rich_3506 の split cells の修正など）。前段の手がかりにそのコミットを示し、solver に 1 回だけ git show で読ませれば、前の修正の差分から症状と直し方の流儀が分かり、タイトルだけのタスクの解決が増える",
+  "changes": "exp036 から 2 か所を変えた（人間の判断で採用した案）。1) skills/agent-setup/scripts/gather.py に「Past commits」の節を足した: 定義が見つかった名前を git log -S で引いたコミットと、タイトルの語（2 語以上）をすべて含むコミット（当たらなければ隣り合う 2 語）を、マージとソースの .py を変えていないコミットを除き、名前で当たったもの、タイトルで当たったものの順に最大 6 件、ハッシュと件名で出す（cv19 での事前調査で、正解の関数に触れるコミットが入るタスクは 4 件以上で頭打ち。名前の分だけで枠が埋まってタイトルの分が押し出されないよう 6 件にした）。定義の本体より前に置き、出力の上限を 2500→3200 字にした。2) solver の指示の手がかりの節に「関係するコミットがあれば、編集の前に最も関係するものを git show で 1 回読む」を足した。ほかは exp036 のまま（ハーネス 0.2.11、cv19_v2、予算 5.0 分・42 回）",
+  "tags": [
+    "structure",
+    "sequential",
+    "skill",
+    "context",
+    "git-history",
+    "title-only"
+  ],
+  "agent": {
+    "bundle_sha256": "c51d3e6f3464099d71e45261c67eb64b93de582d713c34f203a9a3c081786a3a",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 42,
+      "max_time_minutes": 5.0,
+      "max_turns": 50
+    },
+    "sampling": {},
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 3,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "configs/setup_sampling.yaml",
+      "eval_config.yaml",
+      "prompts/setup.md",
+      "prompts/system.md",
+      "skills/agent-setup/LICENSE.txt",
+      "skills/agent-setup/SKILL.md",
+      "skills/agent-setup/scripts/edit_tool.py",
+      "skills/agent-setup/scripts/gather.py",
+      "skills/agent-setup/scripts/run_all.py",
+      "skills/agent-setup/scripts/setup.py",
+      "skills/agent-setup/scripts/setup_protect_tests.py",
+      "sub_agents/setup.yaml",
+      "sub_agents/solver.yaml"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "cv19_v2-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-12T06:43:02+00:00",
+      "finished_at": "2026-10-12T07:13:14+00:00",
+      "wall_time_sec": 1812.2,
+      "git_hash": "f35acf3",
+      "bundle_sha256": "c51d3e6f3464099d71e45261c67eb64b93de582d713c34f203a9a3c081786a3a",
+      "evalset": {
+        "id": "cv19",
+        "version": 2,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 3,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 42,
+          "max_time_minutes": 5.0,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 207.3
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-10-09",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.11",
+          "adk-submission": "0.2.13",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 437,
+        "llm_calls": 498,
+        "total_tokens": 0,
+        "agent_seconds_mean": 229.5,
+        "decode_tok_s": 99.1
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 7,
+        "n": 19,
+        "rate": 0.3684210526315789,
+        "graded_at": "2026-10-12T16:16:07+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "rich_3006",
+          "rich_3043",
+          "rich_3278",
+          "rich_3518",
+          "rich_3882",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "cv19_v2 で 1 回だけ回した（人間の指示で 1 回で止めた）。解決 7/19（exp036 は 8/19）。タイトルだけの 9 タスクは 1/9 で exp036 と同じ（rich_4077 のみ）。手がかりにコミットが出たのはタイトルだけの 9 タスク中 6 タスクだが、solver が git show で読んだのは 2 タスク（rich_3470 は前の修正 9484a881、rich_3471 は append_tokens を入れたコミット）だけで、どちらも解けなかった（rich_3470 は読んだ後も調べ続けて時間切れの空、rich_3471 は None の対策を足した）。本文ありでも 1 回（rich_3718）。時間切れは 7/19（exp036 は 6）。コミットを示しても、読む指示は守られにくく、読んでも症状を掴むまでには至らなかった"
+}
