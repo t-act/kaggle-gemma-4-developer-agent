@@ -13,7 +13,8 @@ import sys
 from pathlib import Path
 
 MAX_CHARS = 3200
-MAX_COMMITS = 3
+# cv19 で上限を 1〜6 件で比べ、正解の関数に触れるコミットが入るタスクは 4 件で頭打ちになった（3, 5, 6, 7, 7, 7）
+MAX_COMMITS = 4
 MAX_FILES = 5
 MAX_DEFS = 2
 DEF_LINES = 25
@@ -177,29 +178,38 @@ def past_commits(repo, names, title, defs):
 
     スナップショットには修正の直前までの履歴が丸ごと残っている（先の時点のコミットはない）。どのリポジトリでも同じ手順で引く。
     """
-    fmt = ["--no-merges", "--format=%h %ad %s", "--date=short", "-n", str(MAX_COMMITS)]
-    seen, out = set(), []
+    # 日付は選ぶ材料にならないので出さない。ソースの .py を変えていないコミット（ドキュメントや翻訳）は直し方の参考にならないので除く
+    fmt = ["--no-merges", "--format=%h %s", "-n", str(4 * MAX_COMMITS)]
+    seen = set()
 
-    def add(lines, why):
+    def touches_source(h):
+        files = git(repo, "show", "--name-only", "--format=", h).split()
+        return any(f.endswith(".py") and is_source(f) for f in files)
+
+    def collect(lines, why, out):
         for line in lines.splitlines():
             h = line.split(" ", 1)[0]
-            if h and h not in seen:
+            if h and h not in seen and len(out) < MAX_COMMITS and touches_source(h):
                 seen.add(h)
                 out.append(f"{line}  ({why})")
 
     # 定義が見つかった名前を足したり消したりしたコミット（-S は文字列の出入りで探す）
+    by_name = []
     for n, path, _ in defs:
-        add(git(repo, "log", *fmt, "-S", n, "--", path), f"changed {n}")
+        collect(git(repo, "log", *fmt, "-S", n, "--", path), f"changed {n}", by_name)
     # タイトルの語がすべて件名や本文に入るコミット。語が多すぎて当たらなければ、隣り合う 2 語で探す
-    words = [w for w in re.findall(r"[A-Za-z_]{3,}", title) if w.lower() not in STOP]
     # 1 語だけで探すと、どのリポジトリでも関係のないコミットが多く当たるため、2 語以上そろうときだけ探す
+    words = [w for w in re.findall(r"[A-Za-z_]{3,}", title) if w.lower() not in STOP]
     tries = [words] + [list(p) for p in zip(words, words[1:])] if len(words) >= 2 else []
+    by_title = []
     for ws in tries:
-        if len(out) >= 2 * MAX_COMMITS:
-            break
         args = [a for w in ws for a in ("--grep", w)]
-        add(git(repo, "log", *fmt, "-i", "--all-match", *args), "title words: " + " ".join(ws))
-    return out[: 2 * MAX_COMMITS]
+        collect(git(repo, "log", *fmt, "-i", "--all-match", *args), "title words: " + " ".join(ws), by_title)
+    # 名前で当たるものだけで枠が埋まると、タイトルで当たる前の修正（例: fix split cells）が押し出されるため、交互に並べる
+    merged = [c for pair in zip(by_title, by_name) for c in pair]
+    longer = by_title if len(by_title) > len(by_name) else by_name
+    merged += longer[min(len(by_title), len(by_name)):]
+    return merged[:MAX_COMMITS]
 
 
 def main(argv):
