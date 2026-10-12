@@ -1,0 +1,7 @@
+origin: human
+parent: exp036
+title: exp036 の持ち時間を 8 分にする
+category: 時間と予算
+hypothesis: "exp036 では、前段の構成で 1 タスクの時間が延び（exp028 の 162 秒に対し 231 秒）、時間ぎりぎりのタスク（fastapi_15589、rich_3506）が編集に届く前に時間切れになった（19 回中 6 回）。持ち時間を 8 分にすれば、時間切れが減り、exp028 の水準まで戻る"
+changes: "exp036 の eval_config.yaml の max_time_minutes を 5.0 から 8.0 にした（人間の指示）。呼び出しの回数（42 回）とほかは exp036 のまま。全タスクが使い切ったときの採点の見積もりは 18.1 時間で、人間の許可を得て --allow-over-12h で bundle を作る。手元の 1 回の時間の分布から採点時間を見積もり、確実に 12 時間を超える場合は提出しない（判断は Claude Code に任された）"
+tags: [budget, time, sequential, harness-0.2.11]
