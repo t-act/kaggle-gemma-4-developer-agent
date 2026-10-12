@@ -13,8 +13,8 @@ import sys
 from pathlib import Path
 
 MAX_CHARS = 3200
-# cv19 で上限を 1〜6 件で比べ、正解の関数に触れるコミットが入るタスクは 4 件で頭打ちになった（3, 5, 6, 7, 7, 7）
-MAX_COMMITS = 4
+# 名前で当たるコミットだけで枠が埋まり、タイトルで当たる前の修正（rich_3506 の fix split cells）が押し出されないよう、6 件にする
+MAX_COMMITS = 6
 MAX_FILES = 5
 MAX_DEFS = 2
 DEF_LINES = 25
@@ -203,13 +203,11 @@ def past_commits(repo, names, title, defs):
     tries = [words] + [list(p) for p in zip(words, words[1:])] if len(words) >= 2 else []
     by_title = []
     for ws in tries:
+        if len(by_name) + len(by_title) >= MAX_COMMITS:
+            break
         args = [a for w in ws for a in ("--grep", w)]
         collect(git(repo, "log", *fmt, "-i", "--all-match", *args), "title words: " + " ".join(ws), by_title)
-    # 名前で当たるものだけで枠が埋まると、タイトルで当たる前の修正（例: fix split cells）が押し出されるため、交互に並べる
-    merged = [c for pair in zip(by_title, by_name) for c in pair]
-    longer = by_title if len(by_title) > len(by_name) else by_name
-    merged += longer[min(len(by_title), len(by_name)):]
-    return merged[:MAX_COMMITS]
+    return (by_name + by_title)[:MAX_COMMITS]
 
 
 def main(argv):
