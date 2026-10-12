@@ -13,8 +13,10 @@ if ! command -v uv >/dev/null 2>&1; then
 	export PATH="$HOME/.local/bin:$PATH"
 fi
 
+# wheelhouse は公式のデータセットから直接取る。private データセットの wheelhouse.tar は 9/30 の版のままで、
+# 版を上げるたびに人が上げ直す手間を省くため。VM は毎回新しいので vendor/wheelhouse は空から始まる。公式が黙って更新されても気づけるよう、入れた後に pyproject の固定と照らす
 WHEELHOUSE=vendor/wheelhouse
-# 評価セットの競技データと wheelhouse は、まとめた private データセットから 1 回で取る（scripts/make_data_dataset.sh）。
+# 評価セットの競技データは、まとめた private データセットから 1 回で取る（scripts/make_data_dataset.sh）。
 # ファイルごとに取ると Kaggle API のレート制限に当たるため。取れなければ従来どおり個別に取る
 DATASET=mototact/g4da-data
 if [ ! -f data/.g4da-dataset ] && uv run --no-project --with kaggle kaggle datasets download "$DATASET" -p data/_dl --unzip; then
@@ -23,11 +25,8 @@ if [ ! -f data/.g4da-dataset ] && uv run --no-project --with kaggle kaggle datas
 	find data/_dl -name '._*' -delete
 	if [ -f data/_dl/g4da-data.tar ]; then
 		tar xf data/_dl/g4da-data.tar -C data
-		tar xf data/_dl/wheelhouse.tar -C vendor
 	else
 		cp -a data/_dl/g4da-data/. data/
-		mkdir -p "$WHEELHOUSE"
-		find data/_dl -path data/_dl/g4da-data -prune -o -name '*.whl' -exec mv {} "$WHEELHOUSE"/ \;
 	fi
 	rm -rf data/_dl
 	touch data/.g4da-dataset
@@ -77,6 +76,13 @@ import torch
 
 versions = {name: md.version(name) for name in ["vllm", "torch", "transformers", "google-adk", "swegemma", "adk-submission"]}
 print(versions)
+# 手元（pyproject の固定）と違う版が入ったら止める。違う版で回した結果は、手元の記録と比べられないため
+import re  # noqa: E402
+
+pins = dict(re.findall(r'"(swegemma|adk-submission)(?:\[\w+\])?==([\d.]+)"', open("pyproject.toml").read()))
+wrong = {k: (versions[k], v) for k, v in pins.items() if versions[k] != v}
+if wrong:
+    raise SystemExit(f"公式の wheelhouse の版が固定と違う（入った版, 固定）: {wrong}")
 print("cuda:", torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else None)
 import vllm  # noqa: E402,F401  import が通ることだけ確かめる
 
