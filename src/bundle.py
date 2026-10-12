@@ -290,15 +290,15 @@ def compile_check(agent_dir):
     from adk_submission.discovery import validate_directory
     from swegemma.config import ALLOWED_ADAPTER_EXTENSIONS, build_submission_limits
     from swegemma.context import SwegemmaContext
-    from swegemma.models import setup_gemma_model_registry, validate_single_declared_model
-    from swegemma.models.registry import resolve_swegemma_adapter
+    from swegemma.harness.agent_runner import resolve_swegemma_adapter
+
+    from src.runner import model_registry
 
     agent_dir = str(Path(agent_dir).resolve())
     limits, generation_constraints = build_submission_limits()
     validate_directory(agent_dir, limits)
-    validate_single_declared_model(agent_dir)
     adapters = discover_adapters(agent_dir, adapter_extensions=ALLOWED_ADAPTER_EXTENSIONS)
-    models = setup_gemma_model_registry(api_base="http://127.0.0.1:9/v1", api_key="EMPTY", adapter_manifest=adapters)
+    models = model_registry(agent_dir, api_base="http://127.0.0.1:9/v1", adapters=adapters)
     return compile_submission(
         submission_dir=agent_dir,
         tool_registry=SwegemmaContext().create_tools(),

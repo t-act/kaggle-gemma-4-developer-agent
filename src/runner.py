@@ -149,16 +149,39 @@ def save_vllm_log(server, run_dir):
         shutil.copyfileobj(f, out)
 
 
-def model_registry(agent_dir, server=None, api_base=None, adapters=None):
-    from swegemma.models import setup_gemma_model_registry
-    from swegemma.models.discovery import validate_single_declared_model
+def declared_model(agent_dir):
+    """agent/ が宣言するモデルの名前。1 つの提出の中ではモデルを 1 つにそろえる決まり（運営の告知 748287）を確かめる。"""
+    from adk_submission.discovery import discover_declared_models
 
-    declared = validate_single_declared_model(agent_dir)
+    names = sorted({m.strip() for m in discover_declared_models(agent_dir)})
+    if len(names) != 1:
+        raise ValueError(f"agent/ が宣言するモデルは 1 つにする: {names}")
+    return names[0]
+
+
+def model_registry(agent_dir, server=None, api_base=None, adapters=None):
+    """宣言したモデルとアダプタを、OpenAI 互換の口に向けて登録する。
+
+    swegemma 0.2.11 で決まった名前の一覧（setup_gemma_model_registry）がなくなり、採点側は宣言されたモデルを
+    そのまま登録するようになった（swegemma.cli._build_cli_model_registry）。手元も同じ作り方にそろえる。
+    """
+    from adk_submission import ModelRegistry
+    from google.adk.models.lite_llm import LiteLlm
+
+    declared = declared_model(agent_dir)
     if server is not None:
         return server.create_model_registry(
             aliases=[declared, stack.MODEL_NAME], model_prefix="openai/", api_key="EMPTY"
         )
-    return setup_gemma_model_registry(api_base=api_base, api_key="EMPTY", adapter_manifest=adapters)
+
+    def lite(name):
+        return LiteLlm(model=f"openai/{name}", api_base=api_base, api_key="EMPTY", num_retries=5)
+
+    models = ModelRegistry()
+    models.register(declared, lite(declared))
+    for name in getattr(adapters, "adapters", None) or {}:
+        models.register(name, lite(name))
+    return models
 
 
 def eval_config(exp_dir, run_id, effective, sandbox, models, adapters, task_ids, concurrency):

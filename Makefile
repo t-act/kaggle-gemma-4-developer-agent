@@ -1,6 +1,6 @@
 COMPETITION := gemma-4-developer-agent
 WHEELHOUSE := metric/gemma-4-developer-agent-wheelhouse
-HARNESS_WHEELS := swegemma-0.2.7-py3-none-any.whl adk_submission-0.2.12-py3-none-any.whl adk_eval_core-0.1.0-py3-none-any.whl
+HARNESS_WHEELS := swegemma-0.2.11-py3-none-any.whl adk_submission-0.2.13-py3-none-any.whl adk_eval_core-0.1.0-py3-none-any.whl
 # GPU 環境では vLLM を lock の外で入れるため、uv run が環境を lock に合わせ直して消さないよう --no-sync で呼ぶ
 RUN ?= uv run
 SET ?= smoke3_v1

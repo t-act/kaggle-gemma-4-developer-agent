@@ -40,7 +40,7 @@ dependencies = [
     { name = "rich" },
 ]
 wheels = [
-    { filename = "adk_eval_core-0.1.0-py3-none-any.whl", hash = "sha256:194dd8f9aab154857bfa0db9d9ec382db856ee124529e072509634d3071d8643" },
+    { filename = "adk_eval_core-0.1.0-py3-none-any.whl", hash = "sha256:ca261146828a3d8ab0894b4766bc61a0905e3ef94f8eede17561a4a058404e1f" },
 ]
 
 [package.metadata]
@@ -61,15 +61,15 @@ provides-extras = ["scoring", "dev"]
 
 [[package]]
 name = "adk-submission"
-version = "0.2.12"
-source = { path = "vendor/wheelhouse/adk_submission-0.2.12-py3-none-any.whl" }
+version = "0.2.13"
+source = { path = "vendor/wheelhouse/adk_submission-0.2.13-py3-none-any.whl" }
 dependencies = [
     { name = "google-adk" },
     { name = "pydantic" },
     { name = "pyyaml" },
 ]
 wheels = [
-    { filename = "adk_submission-0.2.12-py3-none-any.whl", hash = "sha256:077c438c426e625b9f722081694e1d32856e6f7e932ef625002fc4a11aabdc10" },
+    { filename = "adk_submission-0.2.13-py3-none-any.whl", hash = "sha256:69642a13145151040fb96b483170f96cc7cff1d509851d21d08bc7a0ad3ef371" },
 ]
 
 [package.optional-dependencies]
@@ -1485,7 +1485,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "adk-eval-core", path = "vendor/wheelhouse/adk_eval_core-0.1.0-py3-none-any.whl" },
-    { name = "adk-submission", extras = ["serving"], path = "vendor/wheelhouse/adk_submission-0.2.12-py3-none-any.whl" },
+    { name = "adk-submission", extras = ["serving"], path = "vendor/wheelhouse/adk_submission-0.2.13-py3-none-any.whl" },
     { name = "google-adk", specifier = "==1.36.1" },
     { name = "google-genai", specifier = "==2.11.0" },
     { name = "huggingface-hub", specifier = ">=1.33.0" },
@@ -1494,7 +1494,7 @@ requires-dist = [
     { name = "kagglehub", specifier = ">=1.0.2" },
     { name = "pandas", specifier = ">=2.3.3" },
     { name = "pyyaml", specifier = ">=6.0.3" },
-    { name = "swegemma", path = "vendor/wheelhouse/swegemma-0.2.7-py3-none-any.whl" },
+    { name = "swegemma", path = "vendor/wheelhouse/swegemma-0.2.11-py3-none-any.whl" },
     { name = "torch", marker = "sys_platform != 'linux'", specifier = "==2.10.0" },
     { name = "torch", marker = "sys_platform == 'linux'", specifier = "==2.10.0", index = "https://download.pytorch.org/whl/cu128" },
     { name = "torchvision", marker = "sys_platform != 'linux'", specifier = "==0.25.0" },
@@ -2691,8 +2691,8 @@ wheels = [
 
 [[package]]
 name = "swegemma"
-version = "0.2.7"
-source = { path = "vendor/wheelhouse/swegemma-0.2.7-py3-none-any.whl" }
+version = "0.2.11"
+source = { path = "vendor/wheelhouse/swegemma-0.2.11-py3-none-any.whl" }
 dependencies = [
     { name = "accelerate" },
     { name = "adk-eval-core" },
@@ -2716,7 +2716,7 @@ dependencies = [
     { name = "transformers" },
 ]
 wheels = [
-    { filename = "swegemma-0.2.7-py3-none-any.whl", hash = "sha256:27a2f60f8db46c8fef5defc16df722dac0402446c9a6252e7e6b4c280e843c81" },
+    { filename = "swegemma-0.2.11-py3-none-any.whl", hash = "sha256:63f054a3d42eb6c582e2b42195f96b22f4b9ee69d6e42ae62cedeb4dd6cf5480" },
 ]
 
 [package.metadata]

@@ -7,7 +7,7 @@ wheelhouse が更新されたら HARNESS_VERSION を上げる。版が違う実�
 from importlib.metadata import PackageNotFoundError, version
 
 # metric/gemma-4-developer-agent-wheelhouse の最終更新日。版番号ではなく日付で識別する。Kaggle CLI からデータセットの版番号を取れないため
-HARNESS_VERSION = "wheelhouse-2026-09-30"
+HARNESS_VERSION = "wheelhouse-2026-10-09"
 
 MODEL_NAME = "gemma-4-31b-it-qat-w4a16-ct"
 # HF の main ではなく、公式ノートと同じ Kaggle の v2 を使う。main は chat template が新しく、ツール呼び出しの挙動が採点時とずれる
