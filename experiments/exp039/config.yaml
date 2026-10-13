@@ -1,0 +1,7 @@
+origin: human
+parent: exp038
+title: exp038 の呼び出しの上限を 28 回にする
+category: 時間と予算
+hypothesis: "exp038（8 分・42 回）は LB で 12 時間を超えた。8 分・28 回の exp023・exp024 は LB で完走している。cv19 で exp038 の解けた回はすべて 22 回以下の呼び出しで終わっていたので、上限を 28 回にしても解ける回は失わず、長引くタスクを回数で打ち切って 12 時間に収まる"
+changes: "exp038 の eval_config.yaml の max_tool_calls を 42 から 28 にした（人間の指示）。持ち時間 8 分とほかは exp038 のまま。手元では回さずに提出する（人間の指示）。cv19 の exp038 の 19 回で 28 回で打ち切ったと仮定すると、1 タスクの平均は 210→187 秒、解けた回の取りこぼしは 0"
+tags: [budget, tool-calls, sequential, harness-0.2.11]
