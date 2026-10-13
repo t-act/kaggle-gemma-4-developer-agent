@@ -1,0 +1,7 @@
+origin: human
+parent: exp039
+title: solver のプロンプトの持ち時間を実際（8 分）に合わせる
+category: 時間と予算
+hypothesis: "exp036〜039 の solver のプロンプトは exp028（4.5 分）の文面のままで、「約 4 分」「約 240 秒」と書いてある一方、ハーネスの依頼文には「Time allowance: 8.0 minutes」と出る。食い違った値が伝わり、モデルの急ぎ方が定まっていない。プロンプトの持ち時間を実際の 8 分に合わせれば、時間の使い方が持ち時間に沿う"
+changes: "exp039 の prompts/system.md の 2 か所を直した（人間の指示）: 1 行目の「about 4 minutes」を「about 8 minutes」に、時間の見積もり方の節の「about 240 seconds」を「about 480 seconds」に。呼び出しの回数の目安（20 回目までに編集、25 回ほどで提出）は上限 28 回と合っているので変えない。ほかは exp039 のまま（8 分・28 回）"
+tags: [prompt, budget, time]
