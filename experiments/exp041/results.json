@@ -1,0 +1,138 @@
+{
+  "exp_id": "exp041",
+  "origin": "human",
+  "parent": "exp040",
+  "created_at": "2026-10-14T03:47:55+00:00",
+  "hypothesis": "exp040 の失敗の半分は、場所は合っているのに、テストが求める細部（例外の型と文言、正規表現、計算式）と合わない型だった（fastapi_14258 はすぐ下の行が assert なのに raise にした、など）。exp027 で、編集の前に同じファイルの似た関数を読ませて流儀を合わせる 1 行を足すと、親に 3 勝 0 敗だった。いまの構成（8 分・28 回、前段つき）に同じ 1 行を足せば、細部の外れが減って解決が増える",
+  "changes": "exp040 の prompts/system.md の「## 2. Fix minimally」の最初に、exp027 と同じ 1 行を足した（人間が A 案を選んだ）: 同じファイルの似た関数（同じ種類の入力を扱う兄弟のメソッドか、すぐ隣のコード）を 1 つ読む前に編集してはいけない。その流儀と違うやり方をしない（入力を整えたり変換したりしていれば同じことをする、エラーを assert で出していれば raise しない、特定の例外の型を出していれば別の型を作らない）。ほかは exp040 のまま",
+  "tags": [
+    "prompt",
+    "fix",
+    "convention",
+    "prohibition"
+  ],
+  "agent": {
+    "bundle_sha256": "7d054fa964bc427df4ec9ae4c6f13fb619c5759ab5fc38b083143050da0d9e3e",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 28,
+      "max_time_minutes": 8.0,
+      "max_turns": 50
+    },
+    "sampling": {},
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 3,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "configs/setup_sampling.yaml",
+      "eval_config.yaml",
+      "prompts/setup.md",
+      "prompts/system.md",
+      "skills/agent-setup/LICENSE.txt",
+      "skills/agent-setup/SKILL.md",
+      "skills/agent-setup/scripts/edit_tool.py",
+      "skills/agent-setup/scripts/gather.py",
+      "skills/agent-setup/scripts/run_all.py",
+      "skills/agent-setup/scripts/setup.py",
+      "skills/agent-setup/scripts/setup_protect_tests.py",
+      "sub_agents/setup.yaml",
+      "sub_agents/solver.yaml"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "cv19_v2-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-14T03:47:55+00:00",
+      "finished_at": "2026-10-14T04:12:09+00:00",
+      "wall_time_sec": 1454.2,
+      "git_hash": "20b7541",
+      "bundle_sha256": "7d054fa964bc427df4ec9ae4c6f13fb619c5759ab5fc38b083143050da0d9e3e",
+      "evalset": {
+        "id": "cv19",
+        "version": 2,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 4,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 28,
+          "max_time_minutes": 8.0,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/root/.cache/kagglehub/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 123.2
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-10-09",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.11",
+          "adk-submission": "0.2.13",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 438,
+        "llm_calls": 499,
+        "total_tokens": 0,
+        "agent_seconds_mean": 242.3,
+        "decode_tok_s": 132.3
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 9,
+        "n": 19,
+        "rate": 0.47368421052631576,
+        "graded_at": "2026-10-14T13:14:59+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3063",
+          "rich_3480",
+          "rich_3518",
+          "rich_3882",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "cv19_v2 を並列 4 で 1 回だけ回した。9/19 で、親 exp040（9/19）と同じ。入れ替わりは 2 勝 2 敗（rich_3063・rich_3480 で増え、fastapi_15589・rich_3718 で減った）。狙った細部の外れは直らなかった: fastapi_14258 は今回も raise FastAPIError で、すぐ下の行の assert に合わせなかった。rich_3278 の正規表現、rich_3471 の直し方も外れたまま。1 タスクの時間は平均 210→242 秒、呼び出しは 19.5→23.1 回に増えた（似た関数を読む分）"
+}
