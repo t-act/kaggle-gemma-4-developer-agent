@@ -1,0 +1,7 @@
+origin: human
+parent: exp024
+title: 公開ノート Budget-Aware Coding Agent v2（LB 0.22）をそのまま回す
+category: 基準
+hypothesis: "公開ノート Budget-Aware Coding Agent v2 は LB 0.22 と報告されている。前段なしの 1 体で、issue の文言を仕様として書き出させ、12 回目までに推し量りでも編集させ、既存のテストで確かめる。私たちの exp028 系の「症状を見てから編集」と違い、空のパッチと細部の外れが減るなら、cv19_v2 で exp040・041（9/19）や exp028 の期待値（約 10.3）を上回る"
+changes: "agent/ を公開ノート flexonafft/gemma-4-budget-aware-coding-agent-v2（2026-10-13 版）の 4 ファイルにそっくり置き換えた（agent.yaml、configs/sampling.yaml、eval_config.yaml、prompts/system.md）。前段・skill なし。予算は 8 分・28 回・コマンド 240 秒・80 ターン、思考 4096、出力上限 8192、温度 0.2。graph の道具は登録するがプロンプトで使用を禁止している"
+tags: [baseline, public-notebook, single-agent]
