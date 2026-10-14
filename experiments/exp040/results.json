@@ -1,0 +1,137 @@
+{
+  "exp_id": "exp040",
+  "origin": "human",
+  "parent": "exp039",
+  "created_at": "2026-10-13T23:39:59+00:00",
+  "hypothesis": "exp036〜039 の solver のプロンプトは exp028（4.5 分）の文面のままで、「約 4 分」「約 240 秒」と書いてある一方、ハーネスの依頼文には「Time allowance: 8.0 minutes」と出る。食い違った値が伝わり、モデルの急ぎ方が定まっていない。プロンプトの持ち時間を実際の 8 分に合わせれば、時間の使い方が持ち時間に沿う",
+  "changes": "exp039 の prompts/system.md の 2 か所を直した（人間の指示）: 1 行目の「about 4 minutes」を「about 8 minutes」に、時間の見積もり方の節の「about 240 seconds」を「about 480 seconds」に。呼び出しの回数の目安（20 回目までに編集、25 回ほどで提出）は上限 28 回と合っているので変えない。ほかは exp039 のまま（8 分・28 回）",
+  "tags": [
+    "prompt",
+    "budget",
+    "time"
+  ],
+  "agent": {
+    "bundle_sha256": "94888058860edddb1a0f5d355286a72e9cc1e6a2492171e591c937fb8903e8b5",
+    "eval_config": {
+      "timeout_seconds": 180,
+      "max_tool_calls": 28,
+      "max_time_minutes": 8.0,
+      "max_turns": 50
+    },
+    "sampling": {},
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 3,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "configs/setup_sampling.yaml",
+      "eval_config.yaml",
+      "prompts/setup.md",
+      "prompts/system.md",
+      "skills/agent-setup/LICENSE.txt",
+      "skills/agent-setup/SKILL.md",
+      "skills/agent-setup/scripts/edit_tool.py",
+      "skills/agent-setup/scripts/gather.py",
+      "skills/agent-setup/scripts/run_all.py",
+      "skills/agent-setup/scripts/setup.py",
+      "skills/agent-setup/scripts/setup_protect_tests.py",
+      "sub_agents/setup.yaml",
+      "sub_agents/solver.yaml"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "cv19_v2-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-13T23:39:59+00:00",
+      "finished_at": "2026-10-14T00:02:09+00:00",
+      "wall_time_sec": 1329.8,
+      "git_hash": "0ba3ab5",
+      "bundle_sha256": "94888058860edddb1a0f5d355286a72e9cc1e6a2492171e591c937fb8903e8b5",
+      "evalset": {
+        "id": "cv19",
+        "version": 2,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 4,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 180,
+          "max_tool_calls": 28,
+          "max_time_minutes": 8.0,
+          "max_turns": 50
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 195.3
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-10-09",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.11",
+          "adk-submission": "0.2.13",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 371,
+        "llm_calls": 450,
+        "total_tokens": 0,
+        "agent_seconds_mean": 210.4,
+        "decode_tok_s": 139.8
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 9,
+        "n": 19,
+        "rate": 0.47368421052631576,
+        "graded_at": "2026-10-14T09:06:22+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "fastapi_15589",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "cv19_v2 を並列 4 で 1 回だけ回した。Docker 再採点で 9/19（exp038 は並列 3 で 11/19、1 回ずつなのでぶれの範囲）。トークン 100 万あたり 970 秒（道具の時間を含む）で、採点機の実測（約 901 秒、モデルの時間だけ、議論 747857）に近く、並列 4 で採点機の速さにほぼ合った（並列 3 の exp038 は 872 秒）。1 タスクの時間は平均 210 秒、中央値 158 秒（exp038 は 201 秒）、5 分超 4 回、時間切れ 2 回、呼び出しは平均 19.5 回・最大 28 回。プロンプトの持ち時間を 8 分にしても、急ぎ方が緩む様子（時間の中央値の延び）は見えなかった"
+}
