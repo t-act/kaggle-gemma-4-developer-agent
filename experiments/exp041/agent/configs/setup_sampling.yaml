@@ -1,0 +1,7 @@
+# 前段は決まった 1 回の呼び出しと DONE だけなので、ぶれを抑える。写しをやめたので出力の上限は小さくてよい
+temperature: 0.0
+top_p: 0.95
+max_output_tokens: 2048
+thinking_config:
+  thinking_budget: 512
+  include_thoughts: true
