@@ -1,0 +1,133 @@
+{
+  "exp_id": "exp042",
+  "origin": "human",
+  "parent": "exp024",
+  "created_at": "2026-10-14T14:13:55+00:00",
+  "hypothesis": "公開ノート Budget-Aware Coding Agent v2 は LB 0.22 と報告されている。前段なしの 1 体で、issue の文言を仕様として書き出させ、12 回目までに推し量りでも編集させ、既存のテストで確かめる。私たちの exp028 系の「症状を見てから編集」と違い、空のパッチと細部の外れが減るなら、cv19_v2 で exp040・041（9/19）や exp028 の期待値（約 10.3）を上回る",
+  "changes": "agent/ を公開ノート flexonafft/gemma-4-budget-aware-coding-agent-v2（2026-10-13 版）の 4 ファイルにそっくり置き換えた（agent.yaml、configs/sampling.yaml、eval_config.yaml、prompts/system.md）。前段・skill なし。予算は 8 分・28 回・コマンド 240 秒・80 ターン、思考 4096、出力上限 8192、温度 0.2。graph の道具は登録するがプロンプトで使用を禁止している",
+  "tags": [
+    "baseline",
+    "public-notebook",
+    "single-agent"
+  ],
+  "agent": {
+    "bundle_sha256": "1756b9dd84b951a98d569d52e60374d87fe108a3340aa3b0de0c4300a33b72a2",
+    "eval_config": {
+      "timeout_seconds": 240,
+      "max_tool_calls": 28,
+      "max_time_minutes": 8.0,
+      "max_turns": 80
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 4096,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "cv19_v2-colab-r1",
+      "status": "done",
+      "started_at": "2026-10-14T14:13:55+00:00",
+      "finished_at": "2026-10-14T14:45:27+00:00",
+      "wall_time_sec": 1891.6,
+      "git_hash": "bbdba1e",
+      "bundle_sha256": "1756b9dd84b951a98d569d52e60374d87fe108a3340aa3b0de0c4300a33b72a2",
+      "evalset": {
+        "id": "cv19",
+        "version": 2,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 4,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 240,
+          "max_tool_calls": 28,
+          "max_time_minutes": 8.0,
+          "max_turns": 80
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 175.3
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-10-09",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.11",
+          "adk-submission": "0.2.13",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 419,
+        "llm_calls": 526,
+        "total_tokens": 0,
+        "agent_seconds_mean": 319.2,
+        "decode_tok_s": 85.8
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 8,
+        "n": 19,
+        "rate": 0.42105263157894735,
+        "graded_at": "2026-10-14T23:48:27+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "fastapi_15589",
+          "rich_2725",
+          "rich_3006",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "cv19_v2 を並列 4 で 1 回だけ回した。8/19 で、exp040・exp041（同じ条件で 9/19）を上回らなかった。exp040 との入れ替わりは 0 勝 1 敗（rich_3043 を落とした）。空のパッチは 4→7、8 分の時間切れは 2→6 に増え、時間切れ 6 件のうち 4 件（rich_3471・3480・3506・3521）は編集がないまま終わった。1 タスクの時間は平均 210→319 秒、中央値 158→346 秒。思考の上限 4096 で 1 回の応答に 2000〜4200 トークン出す段があり、rich_3480 は無限ループを再現するコマンドで 240 秒待った。プロンプトの「12 回目までに編集」は守られず、初めての編集が 20 回目以降のタスクが 5 件あった（fastapi_14258・14372、rich_3105・3470・4075）。細部の外れ（fastapi_14258、rich_3278）も直らなかった。LB 0.22 の報告は、手元の cv19 では再現しなかった（1 回なので揺れの幅、約 2.6 件の中）"
+}
