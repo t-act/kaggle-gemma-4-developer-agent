@@ -1,0 +1,7 @@
+origin: human
+parent: exp042
+title: 公開ノート Budget-Aware v2 のコマンドの打ち切りを 240 秒から 120 秒に
+category: 時間と予算
+hypothesis: "exp042（LB 0.15）では、無限ループを再現するコマンドなどで 1 回に 240 秒待ち、8 分の持ち時間の半分を失うタスクがあった（cv19 の rich_3480 は計約 410 秒）。コマンドの打ち切りを 120 秒にすれば、止まらないコマンドで失う時間が半分になり、時間切れと空のパッチが減る"
+changes: "eval_config.yaml の evaluation.timeout_seconds を 240 から 120 にした。ほかは exp042 と同じ。プロンプトの「timeout 150 python -m pytest」は 120 秒より長いが、1 点だけ変えるため書き換えていない（120 秒でハーネスが打ち切る）"
+tags: [budget, public-notebook]
