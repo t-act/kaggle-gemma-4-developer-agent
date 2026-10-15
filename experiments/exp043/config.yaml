@@ -1,7 +1,7 @@
 origin: human
 parent: exp042
-title: 公開ノート Budget-Aware v2 のコマンドの打ち切りを 240 秒から 120 秒に
+title: 公開ノート Budget-Aware v2 に、Python を走らせるコマンドへ timeout 60 を付けさせる 1 行を足す
 category: 時間と予算
-hypothesis: "exp042（LB 0.15）では、無限ループを再現するコマンドなどで 1 回に 240 秒待ち、8 分の持ち時間の半分を失うタスクがあった（cv19 の rich_3480 は計約 410 秒）。コマンドの打ち切りを 120 秒にすれば、止まらないコマンドで失う時間が半分になり、時間切れと空のパッチが減る"
-changes: "eval_config.yaml の evaluation.timeout_seconds を 240 から 120 にした。ほかは exp042 と同じ。プロンプトの「timeout 150 python -m pytest」は 120 秒より長いが、1 点だけ変えるため書き換えていない（120 秒でハーネスが打ち切る）"
-tags: [budget, public-notebook]
+hypothesis: "exp042（LB 0.15）の cv19 で、コマンドが 240 秒の打ち切りに当たったのは 2 件で、どちらも timeout なしの python3 -c だった（fastapi_14258、rich_3480。rich_3480 は無限ループの再現で計約 410 秒を失った）。Python のコマンド 103 回のうち timeout 付きは 11 回だけ。Python を走らせるコマンドに timeout 60 を付けさせれば、止まらないコマンドで失う時間が 1 回 60 秒に収まり、時間切れと空のパッチが減る。timeout_seconds は採点のテストの制限時間にも使われる（swegemma の verification.py）ので、240 のまま変えない"
+changes: "prompts/system.md の HARD LIMITS に「Python を走らせるコマンドには timeout 60 を付ける（テストは step 4 の timeout 150）」の 1 行を足し、python -c を勧める 2 か所（2. Locate と 4. Verify）を timeout 60 python -c に書き換えた。eval_config・sampling・agent.yaml は exp042 と同じ（人間の指示、2026-10-16）"
+tags: [budget, prompt, public-notebook]
