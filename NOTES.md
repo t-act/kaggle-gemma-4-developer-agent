@@ -24,7 +24,6 @@
 
 ### ハーネスの仕組み（swegemma 0.2.7・adk-submission 0.2.12 のコードで確認）
 
-- 思考を入れると、道具の呼び出しのあいだで前の思考が次のプロンプトに渡らない（D744354、運営は未回答）。ADK は思考を reasoning_content で送るが、vLLM 0.19.1 は reasoning しか読まない。公開の 636 run で、次のプロンプトの伸びは前の応答の中央値 0.35 倍（思考なしでは 1.1 倍）。思考は毎回出し直しになり、時間だけを使っている可能性がある
 - timeout_seconds は、採点で隠しテストを走らせるときの制限時間にも使われる（swegemma 0.2.11 の config.py と verification.py:638 で確認、2026-10-16）
 - 提出物で使えるのは、ハーネスの登録簿にある 9 つの道具と skill のスクリプトだけ。道具の追加はできず、コールバックはハーネスが 1 つも用意していない
 - エージェントの構成は LlmAgent・SequentialAgent・ParallelAgent・LoopAgent（max_iterations）を YAML で組める。ループを抜ける道具（exit_loop）はない
