@@ -1,0 +1,7 @@
+origin: human
+parent: exp044
+title: exp044 に、探す・読む段では短く考え、何を変えるかにだけ時間をかけさせる 1 行を足す
+category: 時間と予算
+hypothesis: "exp042 の cv19 では 8 分の時間切れが 6 件あり、うち 4 件は編集なしで終わった。公開ノート Single Agent Anytime Patch の集計では、思考ありの 1 回の呼び出しは約 14 秒、思考なしは 3〜6 秒で、時間は読む段で使われている。思考は切らず（切ると解ける数が大きく落ちる、expA008・D746250）、探す・読む段の思考だけを短くさせれば、時間切れと編集なしの終わりが減る。LB のぶれ（1 回 ±0.03〜0.05）より小さい差と見込み、1 回の提出では確かめられない"
+changes: "prompts/system.md の CALL PLAN の最後に「探す・読む段では 1〜2 文で考え、何を変えるかを決めるところで丁寧に考える」の 1 行を足した。ほかは exp044 と同じ（8 分・28 回・240 秒、sampling、agent.yaml）。文言は公開ノート Single Agent Anytime Patch（leoprovorov）の 3 番目の変更に倣った"
+tags: [prompt, public-notebook, time]
