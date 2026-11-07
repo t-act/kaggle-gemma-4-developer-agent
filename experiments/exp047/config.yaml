@@ -1,0 +1,7 @@
+origin: human
+parent: exp044
+title: exp044 から、FastAPI の docs_src を名指す 1 行を消す
+category: 直し方と確認
+hypothesis: "LB のタスクは非公開リポジトリ由来で、FastAPI の docs_src を名指す行は当てはまらない（ルール 6 の合わせ込みでもある）。消しても LB では損をせず、関係のない指示が減る分だけ迷いが減る可能性がある。差はぶれ（1 回 ±0.03〜0.05）より小さい見込みで、人間の方針どおり、もう 1 本のくじとして出す"
+changes: "prompts/system.md の 3. Edit から「For documentation-code tasks (for example FastAPI), edit the executable code under docs_src/.」の 1 行を消した。ほかは exp044 と同じ（8 分・28 回・240 秒、sampling、agent.yaml）。中身は人間が Claude Code に任せた（2026-11-07「適当に変更していいよ」）"
+tags: [prompt, public-notebook, lottery]
