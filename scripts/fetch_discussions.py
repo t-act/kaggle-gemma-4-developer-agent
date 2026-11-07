@@ -23,6 +23,12 @@ def run_cli(args):
     return subprocess.run(["uv", "run", "kaggle", *args], capture_output=True, text=True, check=False)
 
 
+def json_part(text):
+    """kaggle の版が古いと、stdout の先頭に警告の行が付く。JSON の始まりから返す。"""
+    starts = [i for i in (text.find("["), text.find("{")) if i >= 0]
+    return text[min(starts):] if starts else text
+
+
 def first_line(text):
     return (text.strip().splitlines() or ["(no stderr)"])[0]
 
@@ -39,7 +45,7 @@ def list_topics():
         if res.returncode != 0:
             raise SystemExit(f"topic の一覧に失敗した: {first_line(res.stderr)}")
         match = NEXT_TOKEN.search(res.stdout)
-        body = NEXT_TOKEN.sub("", res.stdout)
+        body = json_part(NEXT_TOKEN.sub("", res.stdout))
         topics += json.loads(body)
         if not match:
             return topics
@@ -87,12 +93,13 @@ def main():
         if res.returncode != 0:
             failed.append((topic_id, first_line(res.stderr)))
             continue
+        body = json_part(res.stdout)
         try:
-            json.loads(res.stdout)
+            json.loads(body)
         except json.JSONDecodeError:
             failed.append((topic_id, "stdout が JSON ではない"))
             continue
-        path.write_text(res.stdout, encoding="utf-8")
+        path.write_text(body, encoding="utf-8")
         fetched += 1
 
     # 取得に失敗した topic は前回のコメント数のまま残し、次の回に取り直させる
