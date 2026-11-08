@@ -1,0 +1,7 @@
+origin: human
+parent: exp044
+title: exp044 に、edit_file が引数の欠けで拒否されたら同じ呼び出しを繰り返さず heredoc に切り替える指示を足し、graph の道具を外す
+category: 直し方と確認
+hypothesis: "old_string に三重引用符などを含むと、vLLM の読み取りで引数が壊れ、ADK が edit_file を「mandatory input parameters are not present」で拒否する。モデルは同じ呼び出しを繰り返し、時間を使う。手元の exp042 では 4 タスクで計 22 回、D748323 では 524 回中 105 回が拒否（最長 14 回連続）、D747519 では 234 回中 60 回、D756051 では 51 回連続。今のプロンプトの heredoc への切り替えは「一致しない」ときだけで、拒否には効かない。拒否のときもすぐ切り替えさせれば、時間切れと空のパッチが減る。D756607 は似た 1 行で拒否を 4.5%→1.2% に減らしたが LB は下がった（1 回）。差は LB のぶれ（1 回 ±0.03〜0.05）より小さい見込み"
+changes: "prompts/system.md の 3. Edit に「edit_file が引数の欠け（old_string など）で拒否されたら、同じ呼び出しを繰り返さず、すぐ上の heredoc での置き換えに切り替える。old_string は短くし、三重引用符とバッククォートを含めない」の 1 行を足した。agent.yaml から get_code_neighbors・search_similar_code・get_code_subgraph を外し、それを禁じる HARD LIMITS の 1 行を消した（運営が外してよいと回答、D746235。プロンプトで禁止していたので動きは変わらない見込み）。ほかは exp044 と同じ（8 分・28 回・240 秒、sampling）。人間の指示（2026-11-08）"
+tags: [prompt, tool, public-notebook]
