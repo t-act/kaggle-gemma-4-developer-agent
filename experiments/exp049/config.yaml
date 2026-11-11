@@ -1,0 +1,7 @@
+origin: human
+parent: exp044
+title: exp044 に、Python のコマンドへ timeout 60 を付けさせる指示と、候補のファイルを git grep -c で一覧してから読む 1 行を足す
+category: 直し方と確認
+hypothesis: "1) 手元の全 trace 2,410 回のうち 49 回（timeout_seconds 180 の run で 1.8%、240 の run で 4.9%）で、無限ループを再現するコマンドが上限まで止まり、持ち時間の約半分を失っている。30 秒を超えて正常に終わった run_command は 31,552 回中 8 回だけなので、Python のコマンドを 60 秒で切らせても正常な実行は切れない。2) exp042 の cv19 では未解決 11 件中 9 件が正解のファイルを直していない。識別子の grep の最初の当たりが正解のファイルなのは 30%、上位 5 件なら 61%（D747980）。候補を件数つきで一覧してから選ばせれば、正解のファイルに当たる回が増える。見込みは合わせて最大 +0.02 程度で、LB のぶれ（1 回 ±0.03〜0.05）より小さく、効いたかは 1 回では確かめられない"
+changes: "prompts/system.md の HARD LIMITS に「Python を走らせるコマンドには timeout 60 を付ける」の 1 行を足し、再現と確認の python -c を timeout 60 python -c に変えた（exp043 が exp042 に足したのと同じ文）。2. Locate に「識別子が複数のファイルにありうるときは、git grep -c で候補のファイルを件数つきで一覧し、上位のソースから選ぶ。最初の当たりをそのまま開かない」の 1 行を足した。2 点を同時に変えたのは人間の選択（2026-11-11、ルール 3 の例外。どちらが効いたかは分けない）。eval_config・sampling・agent.yaml は exp044 と同じ。手元では未評価"
+tags: [prompt, public-notebook, final-candidate]
