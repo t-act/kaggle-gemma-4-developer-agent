@@ -1,0 +1,7 @@
+origin: human
+parent: exp044
+title: exp044 の道具を run_command・edit_file・submit_patch の 3 つに絞り、プロンプトを約 6,300 字から約 800 字に削る
+category: エージェントの構成
+hypothesis: "道具の説明とプロンプトが文脈を占め、1 回ごとの読み込みと生成の時間を使っている。道具を 3 つに絞り、プロンプトを要点（予算、8 回目までに編集、テストを触らない、出力を小さく、最後に submit_patch）だけにすれば、文脈が減って 1 回の応答が速くなり、時間切れが減る。D747857 では、システムプロンプトを空にしてもトークンは 15% 減って解ける数は変わらなかった（テストの衝突は増えた）。差は LB のぶれ（1 回 ±0.03〜0.05）より小さい見込み"
+changes: "agent.yaml の道具を run_command・edit_file・submit_patch だけにした（read_file・write_file・get_status・graph の 3 つを外した）。prompts/system.md を全面的に書き換え、約 6,300 字から約 800 字にした。残したのは、issue の文言が仕様であること、28 回・8 分の予算と編集なしは 0 点、git grep と sed で短く読む、8 回目までに edit_file で編集し失敗したら heredoc、テストを触らず対象を絞ったテストは 1 回まで、git diff のあとに submit_patch。eval_config と sampling は exp044 と同じ（8 分・28 回・240 秒）。人間の指示（2026-11-21）。自作の道具は ToolRegistry の制約で作れず、skill は配列の引数で vLLM が固まる恐れ（D753973）があるため使わない"
+tags: [prompt, tool, minimal-context]
