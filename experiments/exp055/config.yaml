@@ -1,0 +1,7 @@
+origin: human
+parent: exp044
+title: "D746250 の最良の設定（温度 1.0・50 回・15 分）を exp044 に当てる"
+category: 直し方と確認
+hypothesis: "D746250 では temperature 1.0・top_p 0.95・思考 4,096・50 回・80 ターン・15 分が公開 129 タスクで 41.9%（B40）。B40 の中央値 6.8 分は Kaggle では約 0.77 倍で約 5.2 分なので、全タスクが上限まで使わなければ 12 時間に収まるかもしれない。人間の案"
+changes: "sampling の temperature を 0.2→1.0、eval_config を 50 回・15 分に（ターン 80・top_p 0.95・思考 4,096 は exp044 のまま）。prompts/system.md の HARD LIMITS の数字を 50 回・15 分に合わせた。CALL PLAN の区切り（8 回目までに編集、20 回目以降は探索なし）は exp044 のまま"
+tags: [prompt, public-notebook, final-candidate]
