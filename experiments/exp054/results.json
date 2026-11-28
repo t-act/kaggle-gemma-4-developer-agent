@@ -1,0 +1,135 @@
+{
+  "exp_id": "exp054",
+  "origin": "human",
+  "parent": "exp053",
+  "created_at": "2026-11-28T15:45:27+00:00",
+  "hypothesis": "採点の仕組み（全テストが通って初めて解決、総時間に上限、解けないタスクの時間は解けるタスクから奪われる）を知らせると、見切りの 2 条件が守られやすくなる。回数の区切りが 28 回のままだと、広げた 7 回が確かめと直しに回らない。人間の指示による書き直し",
+  "changes": "prompts/system.md: 冒頭に HOW YOU ARE SCORED（採点の仕組みと諦める方針）を足す。HARD LIMITS に数える道具と get_status を足す。CALL PLAN の見切り 2 項目を PROCEDURE の 1 の末尾（本文 100 字未満）と 2 の末尾（20 行超か 2 ファイル以上）へ GIVE-UP CHECK として移す。CALL PLAN の区切りを 35 回に合わせる（読む 1-8、編集 10 まで、確かめ 11-25、25 以降は探索なし）。予算は exp053 のまま",
+  "tags": [
+    "prompt",
+    "public-notebook",
+    "final-candidate"
+  ],
+  "agent": {
+    "bundle_sha256": "f4ff2878e82fcd1aa2190fdcc4388d38ef542d1a074a4185effaf4c70d932795",
+    "eval_config": {
+      "timeout_seconds": 240,
+      "max_tool_calls": 35,
+      "max_time_minutes": 10.0,
+      "max_turns": 100
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 4096,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "cv19_v2-colab-r1",
+      "status": "done",
+      "started_at": "2026-11-28T15:45:27+00:00",
+      "finished_at": "2026-11-28T16:20:26+00:00",
+      "wall_time_sec": 2098.9,
+      "git_hash": "cc32035",
+      "bundle_sha256": "f4ff2878e82fcd1aa2190fdcc4388d38ef542d1a074a4185effaf4c70d932795",
+      "evalset": {
+        "id": "cv19",
+        "version": 2,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 4,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 240,
+          "max_tool_calls": 35,
+          "max_time_minutes": 10.0,
+          "max_turns": 100
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 187.1
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-10-09",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.11",
+          "adk-submission": "0.2.13",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 489,
+        "llm_calls": 551,
+        "total_tokens": 0,
+        "agent_seconds_mean": 364.1,
+        "decode_tok_s": 88.6
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 10,
+        "n": 19,
+        "rate": 0.5263157894736842,
+        "graded_at": "2026-11-29T02:09:03+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "fastapi_15589",
+          "rich_3006",
+          "rich_3043",
+          "rich_3063",
+          "rich_3278",
+          "rich_3480",
+          "rich_3518",
+          "rich_3882",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "cv19_v2・並列 4・G4 で 1 回、Docker 再採点 10/19。exp042（8/19）に 4 勝 2 敗（勝ち rich_3043・3063・3278・3480、負け rich_2725・3718）。ただし exp054 は exp042 と 4 点以上違う（exp044 の 2 行、見切り 2 条件、予算 10 分・35 回、冒頭の採点の説明）ので、何が効いたかは分けられない。GIVE-UP CHECK 1（本文 100 字未満）は該当 8 タスクで 1 度も発動せず（呼び出し 7〜35 回、思考に条件への言及なし）。勝った rich_3063・3480 は本文 5 字のタスクで、発動していれば解けなかった可能性が高い。平均 364 秒で exp042 の 319 秒より 14% 長く、上限近く（約 600 秒）まで走ったのは 4 件。12 時間に収まるかは exp044 系より余裕が小さいと推定する"
+}
