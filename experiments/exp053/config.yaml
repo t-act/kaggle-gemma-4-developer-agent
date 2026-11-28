@@ -1,0 +1,7 @@
+origin: human
+parent: exp052
+title: "本文 100 字未満の issue は 4 回で見切って提出する"
+category: 直し方と確認
+hypothesis: "本文 100 字未満の issue は公開 98 タスクの 22 件で、解決率 0.20、解けていた分の 12%。道具の呼び出しを 4 回に絞って推測の編集で提出させれば、解ける分の一部を残しつつ時間が浮き、exp052 の広げた予算（10 分・35 回）が残りのタスクに回る。人間の案（タイトルだけの issue は諦める）"
+changes: "prompts/system.md の CALL PLAN の先頭に 1 項目を足した: 本文がタイトルを除いて約 100 字未満なら、4 回までで場所を見て推測の編集 1 つ、git diff、submit_patch で終える。ほかは exp052 のまま"
+tags: [prompt, public-notebook, final-candidate]
