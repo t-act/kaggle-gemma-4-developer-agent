@@ -1,0 +1,7 @@
+origin: human
+parent: exp053
+title: "採点の仕組みと諦める方針を冒頭に書き、見切りを手順に移し、回数の区切りを 35 回に合わせる"
+category: 直し方と確認
+hypothesis: "採点の仕組み（全テストが通って初めて解決、総時間に上限、解けないタスクの時間は解けるタスクから奪われる）を知らせると、見切りの 2 条件が守られやすくなる。回数の区切りが 28 回のままだと、広げた 7 回が確かめと直しに回らない。人間の指示による書き直し"
+changes: "prompts/system.md: 冒頭に HOW YOU ARE SCORED（採点の仕組みと諦める方針）を足す。HARD LIMITS に数える道具と get_status を足す。CALL PLAN の見切り 2 項目を PROCEDURE の 1 の末尾（本文 100 字未満）と 2 の末尾（20 行超か 2 ファイル以上）へ GIVE-UP CHECK として移す。CALL PLAN の区切りを 35 回に合わせる（読む 1-8、編集 10 まで、確かめ 11-25、25 以降は探索なし）。予算は exp053 のまま"
+tags: [prompt, public-notebook, final-candidate]
