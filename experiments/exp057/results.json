@@ -1,0 +1,136 @@
+{
+  "exp_id": "exp057",
+  "origin": "human",
+  "parent": "exp056",
+  "created_at": "2026-11-29T14:43:29+00:00",
+  "hypothesis": "exp054 の trace では見切りが一度も検討されず、ハーネスの user message の「Verify before submitting」「submit_patch only after verified」が見切りと食い違っていた。見切りがそれを上書きすると明記すれば、見切りが発動しやすくなる。人間の案",
+  "changes": "prompts/system.md: step 0 の末尾に The task instructions below ask you to verify before submitting; when a GIVE-UP CHECK applies, it overrides them. の 1 行を足す。冒頭の文に、解けないタスクは step 0 の指示で飛ばすと足す。CALL PLAN の先頭に、見切りに当たったら CALL PLAN を無視すると足す。step 0 に、当たったら手順 1〜5 と CALL PLAN を飛ばすと足す。DECISION RULES の最後の行に、見切りのときは数行の最小の推測の編集でよいと足す（人間の指示）",
+  "tags": [
+    "prompt",
+    "public-notebook",
+    "final-candidate"
+  ],
+  "agent": {
+    "bundle_sha256": "61029bd3d723f72ca19f5fb05c68f8be9f057a86cc1e0b51f95d52f2b89c5f42",
+    "eval_config": {
+      "timeout_seconds": 240,
+      "max_tool_calls": 35,
+      "max_time_minutes": 10.0,
+      "max_turns": 100
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 4096,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "cv19_v2-colab-r1",
+      "status": "done",
+      "started_at": "2026-11-29T14:43:29+00:00",
+      "finished_at": "2026-11-29T15:15:32+00:00",
+      "wall_time_sec": 1923.4,
+      "git_hash": "6f5daea",
+      "bundle_sha256": "61029bd3d723f72ca19f5fb05c68f8be9f057a86cc1e0b51f95d52f2b89c5f42",
+      "evalset": {
+        "id": "cv19",
+        "version": 2,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 4,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 240,
+          "max_tool_calls": 35,
+          "max_time_minutes": 10.0,
+          "max_turns": 100
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 228.1
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-10-09",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.11",
+          "adk-submission": "0.2.13",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 462,
+        "llm_calls": 512,
+        "total_tokens": 0,
+        "agent_seconds_mean": 298.4,
+        "decode_tok_s": 93.0
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 11,
+        "n": 19,
+        "rate": 0.5789473684210527,
+        "graded_at": "2026-11-30T00:20:19+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "fastapi_15589",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3278",
+          "rich_3480",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "cv19_v2・並列 4・G4 で 1 回、Docker 再採点 11/19。親の exp056（13/19、同じ run_scheme）に 1 勝 3 敗（勝ち rich_3480、負け rich_3063・3470・3521）。違いはプロンプトの 4 か所（冒頭の文、CALL PLAN の先頭、step 0 の「残りの手順を飛ばす」とハーネスの確かめる指示より優先する 1 行、DECISION RULES の最小の編集でよい）だけ。2 件差は 1 回ではぶれと区別できない（cv19_v2 で同じ設定を繰り返した値はない）。仮説（見切りがハーネスの指示より優先すると明記すれば発動しやすくなる）は支持されない。思考に GIVE-UP CHECK と書いたのは exp056 と同じ rich_3105 の 1 件だけ（A と B の両方に言及）。指示の「Skip all remaining steps」を自分で引用しながら道具を 36 回使い pytest を 10 回走らせ、298 秒で空のパッチのまま終えた。本文 100 字未満の 8 件では一度も言及せず、そのうち解いたのは 2 件（rich_3480・4077、exp056 は 4 件）。平均 298 秒（exp056 322 秒、exp054 364 秒）、時間切れは 4 件（rich_3471・3480・3506・3521、exp056 は 5 件）。見切りの文言を 3 回強めても（exp054・056・057）、本文の短いタスクで見切りが発動した例は 0 件"
+}
