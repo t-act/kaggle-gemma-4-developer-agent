@@ -1,0 +1,7 @@
+origin: human
+parent: exp056
+title: "見切りがハーネスの「確かめてから提出」の指示より優先すると書く"
+category: 直し方と確認
+hypothesis: "exp054 の trace では見切りが一度も検討されず、ハーネスの user message の「Verify before submitting」「submit_patch only after verified」が見切りと食い違っていた。見切りがそれを上書きすると明記すれば、見切りが発動しやすくなる。人間の案"
+changes: "prompts/system.md: step 0 の末尾に The task instructions below ask you to verify before submitting; when a GIVE-UP CHECK applies, it overrides them. の 1 行を足す。冒頭の文に、解けないタスクは step 0 の指示で飛ばすと足す。CALL PLAN の先頭に、見切りに当たったら CALL PLAN を無視すると足す。step 0 に、当たったら手順 1〜5 と CALL PLAN を飛ばすと足す。DECISION RULES の最後の行に、見切りのときは数行の最小の推測の編集でよいと足す（人間の指示）"
+tags: [prompt, public-notebook, final-candidate]
