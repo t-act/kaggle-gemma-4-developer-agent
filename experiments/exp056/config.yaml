@@ -1,0 +1,7 @@
+origin: human
+parent: exp054
+title: "見切りの 2 条件を手順の最初と HARD LIMITS に置き、文言を強める"
+category: 直し方と確認
+hypothesis: "exp054 では見切りの 2 条件が手順の途中（1 と 2 の末尾）にあり、cv19 で 1 回も発動しなかった。手順の最初（step 0）に置き、HARD LIMITS にも書き、守らないことを違反と書けば、本文の短いタスクと大きいタスクで早めに提出し、時間が減る。人間の案"
+changes: "prompts/system.md: GIVE-UP CHECK 1・2 を PROCEDURE の 1・2 の末尾から、新しい step 0（GIVE-UP CHECKS、mandatory）へ A・B として移す。文言を強める（hopeless、Do not run tests、発動したら reasoning で名乗る）。HARD LIMITS に、見切りを守らず探し続けるのは違反と書いた 1 行を足す。予算は exp054 のまま（35 回・10 分）"
+tags: [prompt, public-notebook, final-candidate]
