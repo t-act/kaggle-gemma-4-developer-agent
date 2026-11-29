@@ -1,0 +1,138 @@
+{
+  "exp_id": "exp056",
+  "origin": "human",
+  "parent": "exp054",
+  "created_at": "2026-11-29T13:46:36+00:00",
+  "hypothesis": "exp054 では見切りの 2 条件が手順の途中（1 と 2 の末尾）にあり、cv19 で 1 回も発動しなかった。手順の最初（step 0）に置き、HARD LIMITS にも書き、守らないことを違反と書けば、本文の短いタスクと大きいタスクで早めに提出し、時間が減る。人間の案",
+  "changes": "prompts/system.md: GIVE-UP CHECK 1・2 を PROCEDURE の 1・2 の末尾から、新しい step 0（GIVE-UP CHECKS、mandatory）へ A・B として移す。文言を強める（hopeless、Do not run tests、発動したら reasoning で名乗る）。HARD LIMITS に、見切りを守らず探し続けるのは違反と書いた 1 行を足す。予算は exp054 のまま（35 回・10 分）",
+  "tags": [
+    "prompt",
+    "public-notebook",
+    "final-candidate"
+  ],
+  "agent": {
+    "bundle_sha256": "f05365ed512ff24334303fd27bd573b469ca449d7dbaee5608de8dcefaaf9b4f",
+    "eval_config": {
+      "timeout_seconds": 240,
+      "max_tool_calls": 35,
+      "max_time_minutes": 10.0,
+      "max_turns": 100
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 4096,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "cv19_v2-colab-r1",
+      "status": "done",
+      "started_at": "2026-11-29T13:46:36+00:00",
+      "finished_at": "2026-11-29T14:17:16+00:00",
+      "wall_time_sec": 1839.6,
+      "git_hash": "ff1b815",
+      "bundle_sha256": "f05365ed512ff24334303fd27bd573b469ca449d7dbaee5608de8dcefaaf9b4f",
+      "evalset": {
+        "id": "cv19",
+        "version": 2,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 4,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 240,
+          "max_tool_calls": 35,
+          "max_time_minutes": 10.0,
+          "max_turns": 100
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 186.1
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-10-09",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.11",
+          "adk-submission": "0.2.13",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 437,
+        "llm_calls": 502,
+        "total_tokens": 0,
+        "agent_seconds_mean": 322.3,
+        "decode_tok_s": 107.8
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 13,
+        "n": 19,
+        "rate": 0.6842105263157895,
+        "graded_at": "2026-11-29T23:20:54+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "fastapi_15589",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3063",
+          "rich_3278",
+          "rich_3470",
+          "rich_3518",
+          "rich_3521",
+          "rich_3718",
+          "rich_3882",
+          "rich_4077"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "cv19_v2・並列 4・G4 で 1 回、Docker 再採点 13/19（cv19_v2 の run の中で最多）。親の exp054（10/19、同じ run_scheme）に 4 勝 1 敗（勝ち rich_2725・3470・3521・3718、負け rich_3480）。違いはプロンプトの見切りの位置と文言だけ。1 回の 3 件差はぶれと区別できない（exp025 では同じ設定の 3 回で 8〜11 件に散った）。仮説（見切りを step 0 と HARD LIMITS に置けば発動し、時間が減る）は支持されない。思考に GIVE-UP CHECK と書いたのは 19 件中 1 件（rich_3105、条件 A）だけで、当たると認めたあとも git log の検索を繰り返し 11 回呼び出した。本文 100 字未満の 8 件では一度も言及せず、条件 B は 0 件。本文 100 字未満の 8 件のうち 4 件（rich_3063・3470・3521・4077）を解いた。見切れば落とした可能性が高い（未検証）。平均 322 秒で exp054 の 364 秒より 12% 短いが、約 580 秒以上まで走ったのは両方 5 件で、見切りによる短縮とは言えない"
+}
