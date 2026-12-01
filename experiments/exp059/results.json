@@ -1,0 +1,135 @@
+{
+  "exp_id": "exp059",
+  "origin": "human",
+  "parent": "exp058",
+  "created_at": "2026-12-01T15:26:36+00:00",
+  "hypothesis": "プロンプトの大部分が解き方の指示で、「Pure reading cannot score」などの必ず手を動かせという文が、数行の見切りを打ち消している（仮定）。逆向きの文を消し、ハーネスの user message の直前に当たるプロンプトの末尾に見切りを繰り返せば、正答率が下がっても見切りが発動する。人間の指示（案 1 と 3 の組み合わせ）",
+  "changes": "prompts/system.md: CALL PLAN の You MUST have edited ... Pure reading cannot score. を消す。DECISION RULES の Ambiguous issue の行を消し、Never conclude ... non-empty source patch. を消す（見切りのときは最小の編集でよい、の文は残す）。末尾に REMINDER: GIVE-UP CHECKS COME FIRST の節を足す",
+  "tags": [
+    "prompt",
+    "public-notebook",
+    "final-candidate"
+  ],
+  "agent": {
+    "bundle_sha256": "2fadfe88432ae1b1d4338c32e5945a5241aa8f084a757d3bbb157446c32ae927",
+    "eval_config": {
+      "timeout_seconds": 240,
+      "max_tool_calls": 35,
+      "max_time_minutes": 10.0,
+      "max_turns": 100
+    },
+    "sampling": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "max_output_tokens": 8192,
+      "thinking_config": {
+        "thinking_budget": 4096,
+        "include_thoughts": true
+      }
+    },
+    "models": [
+      "gemma-4-31b-it-qat-w4a16-ct"
+    ],
+    "adapters": [],
+    "n_agents": 1,
+    "files": [
+      "agent.yaml",
+      "configs/sampling.yaml",
+      "eval_config.yaml",
+      "prompts/system.md"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "cv19_v2-colab-r1",
+      "status": "done",
+      "started_at": "2026-12-01T15:26:36+00:00",
+      "finished_at": "2026-12-01T16:05:22+00:00",
+      "wall_time_sec": 2326.3,
+      "git_hash": "5e65871",
+      "bundle_sha256": "2fadfe88432ae1b1d4338c32e5945a5241aa8f084a757d3bbb157446c32ae927",
+      "evalset": {
+        "id": "cv19",
+        "version": 2,
+        "sha256": "3cd904ed7222d96e301f708b994556ccdcb7c7593be48c039c2d3a7b45a2f06f",
+        "n": 19
+      },
+      "env": {
+        "platform": "colab",
+        "gpu": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+        "sandbox": "subprocess",
+        "concurrency": 4,
+        "time_scale": 1.0,
+        "effective_eval_config": {
+          "timeout_seconds": 240,
+          "max_tool_calls": 35,
+          "max_time_minutes": 10.0,
+          "max_turns": 100
+        },
+        "vllm": {
+          "model": "/kaggle/input/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+          "max_model_len": 32768,
+          "gpu_memory_utilization": 0.9,
+          "kv_cache_dtype": "auto",
+          "tensor_parallel_size": 1,
+          "enable_lora": false,
+          "adapters": [],
+          "startup_seconds": 243.1
+        }
+      },
+      "stack": {
+        "harness_version": "wheelhouse-2026-10-09",
+        "model": "gemma-4-31b-it-qat-w4a16-ct",
+        "packages": {
+          "swegemma": "0.2.11",
+          "adk-submission": "0.2.13",
+          "adk-eval-core": "0.1.0",
+          "google-adk": "1.36.1",
+          "google-genai": "2.11.0",
+          "transformers": "5.13.1",
+          "torch": "2.10.0+cu128",
+          "vllm": "0.19.1"
+        }
+      },
+      "score": {
+        "resolved": 0,
+        "n": 19,
+        "rate": 0.0
+      },
+      "usage": {
+        "tool_calls": 476,
+        "llm_calls": 551,
+        "total_tokens": 0,
+        "agent_seconds_mean": 383.0,
+        "decode_tok_s": 90.1
+      },
+      "regrade": {
+        "backend": "docker",
+        "image": "swebench-sandbox:overlay@sha256:2002e2847b14c676c81f97bf5e79a72872521b803ca9a5069d215dca73b5b187",
+        "resolved": 10,
+        "n": 19,
+        "rate": 0.5263157894736842,
+        "graded_at": "2026-12-02T01:08:38+09:00",
+        "mismatches": [
+          "fastapi_14372",
+          "fastapi_15589",
+          "rich_2725",
+          "rich_3006",
+          "rich_3043",
+          "rich_3470",
+          "rich_3518",
+          "rich_3718",
+          "rich_3882",
+          "rich_4075"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "lb": {
+    "public": null,
+    "private": null,
+    "submitted_at": null
+  },
+  "conclusion": "cv19_v2・並列 4・G4 で 1 回、Docker 再採点 10/19。親の exp058（10/19、同じ run_scheme）に 3 勝 3 敗（勝ち fastapi_15589・rich_3470・3718、負け rich_3278・3471・4077）で、差はない。仮説（作業を急かす逆向きの指示を消し、見切りの指示をプロンプトの末尾にも置けば、見切りが発動する）はほぼ支持されない。2 点（逆向きの文の削除と末尾の REMINDER）を同時に変えたので、どちらが効いたかは分けられない。GIVE-UP CHECK A の行を書いたのは 8/19 件で、exp058 の 2/19 から増えた。うち 7 件は最初の道具の呼び出しより前に書いたが、最初の応答の 1 行目に書いた件はない（どれも思考の後）。rich_3043 は 9 回呼び出した後に書いた。行に APPLIES と書いたのは rich_3470 の 1 件（本文 \"Fix <link>\"、45 字）。判定の後も探索を続け、32 回目に編集し、再現スクリプトで 3 回確かめ、記録上 35 回の呼び出し・293 秒で提出して解決した（exp058 では未解決）。「4 回まで」は守られなかった。rich_3506 は行には「93 characters -> DOES NOT APPLY」と書いたが、1 回目の呼び出しの後に思考で「A が当たる」と判断し直し、見切りの手順（テストなしで編集、git diff、提出）に切り替えた。記録上 6 回の呼び出しで、4 回までは守れず、555 秒かかったので時間も浮いていない（未解決）。見切りの手順に切り替えたのはこの 1 件だけ。本文 100 字未満の 9 件（exp058 の定義）のうち A の行を書いたのは rich_3470・3506 の 2 件で、残り 7 件（rich_3063・3105・3471・3480・3521・4075・4077）は判定の行を書かずに探し始めた。9 件のうち解いたのは rich_3470・4075 の 2 件。GIVE-UP CHECK B の行は 13 件で書かれ、判定はすべて DOES NOT APPLY。消した指示の副作用として、空のパッチは exp058 の 4 件（rich_3105・3470・3480・3506）から 5 件（rich_3105・3278・3471・3480・3521）に増えた。負けの rich_3278（最初の編集が 10 回目→35 回目、空のパッチ）と rich_3471（26 回目に編集→編集なしで時間切れ）は、編集の期限の文を消したことと合う。ただし 1 回の run ではぶれと区別できない。平均 383 秒（exp058 360 秒）、580 秒以上の時間切れは 5 件（fastapi_15589・rich_3043・3471・3480・3521）。Colab の残高は評価後に 43.13 CU（colab usage の表示）。"
+}
