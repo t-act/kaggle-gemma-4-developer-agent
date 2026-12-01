@@ -1,0 +1,7 @@
+origin: human
+parent: exp058
+title: "見切りと逆向きの「必ず手を動かせ」の文を消し、見切りをプロンプトの末尾にも書く"
+category: 直し方と確認
+hypothesis: "プロンプトの大部分が解き方の指示で、「Pure reading cannot score」などの必ず手を動かせという文が、数行の見切りを打ち消している（仮定）。逆向きの文を消し、ハーネスの user message の直前に当たるプロンプトの末尾に見切りを繰り返せば、正答率が下がっても見切りが発動する。人間の指示（案 1 と 3 の組み合わせ）"
+changes: "prompts/system.md: CALL PLAN の You MUST have edited ... Pure reading cannot score. を消す。DECISION RULES の Ambiguous issue の行を消し、Never conclude ... non-empty source patch. を消す（見切りのときは最小の編集でよい、の文は残す）。末尾に REMINDER: GIVE-UP CHECKS COME FIRST の節を足す"
+tags: [prompt, public-notebook, final-candidate]
