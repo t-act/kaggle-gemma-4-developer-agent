@@ -1,0 +1,7 @@
+origin: human
+parent: exp057
+title: "見切りの判定結果を決まった書式で書かせ、本文の数え方を具体にする"
+category: 直し方と確認
+hypothesis: "exp054・056・057 の trace では、本文の短いタスクでもモデルは最初の思考で判定をせずに探し始めていた。最初の応答の 1 行目に判定の結果（本文の引用・字数・APPLIES か否か）を、最初の編集の直前に条件 B の結果を決まった書式で書かせ、本文から除くもの（リンク、#番号、チェックリスト）を具体に書き、DECISION RULES の「曖昧な issue でも進める」を条件 A を通ったものに限れば、見切りが発動する。人間の指示"
+changes: "prompts/system.md: step 0 の条件 A で本文から除くものに #番号・チェックリストを足し、例（Fixes <link>、See #123）を足す。最初の応答の 1 行目に GIVE-UP CHECK A の判定行、最初の編集の直前に GIVE-UP CHECK B の判定行を書かせる。DECISION RULES の Ambiguous issue を条件 A を通ったものに限る"
+tags: [prompt, public-notebook, final-candidate]
