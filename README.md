@@ -8,12 +8,13 @@
 ## 構成
 
 ```
-experiments/  実験（agent/・config.yaml・results.json）
-evalsets/     固定の評価セット
-src/          評価・採点の本体
-scripts/      make から呼ぶスクリプト
-kaggle/       Kaggle ノートブック（提出・較正）
-notebooks/    Colab 用ノートブック
-docs/         設計と過去のメモ
-dashboard/    ダッシュボード
+.
+├── experiments/   実験（agent/・config.yaml・results.json）
+├── evalsets/      固定の評価セット
+├── src/           評価・採点の本体
+├── scripts/       make から呼ぶスクリプト
+├── kaggle/        Kaggle ノートブック（提出・較正）
+├── notebooks/     Colab 用ノートブック
+├── docs/          設計と過去のメモ
+└── dashboard/     ダッシュボード
 ```
